@@ -24,7 +24,7 @@ Use spec fields only: `name`, `description`, and rarely `compatibility`, `metada
 - A building block is named for its task: a verb or a short noun (`commit`, `verify`, `plan`, `debug`).
 - Related skills share a prefix: `moon-run`, `moon-query`; `review-security`, `review-tests`.
 - Coding conventions end in `-conventions`: `rust-conventions`, `typescript-conventions`.
-- A workflow is named for its outcome (`ship`, `review`). A workflow and its building blocks may share a prefix: `review` runs `review-*`.
+- A workflow is named for its outcome (`ship-changes`, `review`). A workflow and its building blocks may share a prefix: `review` runs `review-*`.
 
 ### Description
 
