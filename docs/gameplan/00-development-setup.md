@@ -22,7 +22,7 @@ Agents and humans work in the repo with shared, documented conventions: any codi
   - the standard workflow (plan → branch → implement → verify → commit → PR → review), naming the skill for each step;
   - an index of skills and subagents.
 - **Skills** in `.agents/skills/`, following the [Agent Skills](https://agentskills.io/specification) spec with portable frontmatter; `.claude/skills` is a symlink to it. Each skill does one task, keeps its body brief and moves details into `references/`. There are two kinds: _building blocks_, which other skills and subagents reuse, and _workflows_, entry points that chain building blocks. Initial set:
-  - **Git & delivery:** `conventional-commits` (types and their release impact), `branch`, `commit` (how and when), `pull-request`; workflow `ship` (verify → commit → PR).
+  - **Git & delivery:** `conventional-commits` (types and their release impact), `branch`, `commit` (how and when), `pull-request`; workflow `ship-changes` (verify → commit → PR).
   - **Issues & project management:** writing and refining GitHub issues per type, labels, GitHub milestones and projects, following the [release goals](../GAMEPLAN.md#release-goals) and the [milestone](../templates/github-milestone.md) and [issue](../templates/github-issue.md) templates.
   - **moon:** `moon-query` (project and task graph, affected projects), `moon-run` (tasks, `moon ci`), `moon-new-library`, `moon-new-app` (includes the "Adding an app" checklist), `moon-add-task`.
   - **Quality:** `verify` (format, lint and test the affected projects), `writing-style`, and Rust and TypeScript/bun conventions that linters and compilers do not cover.
