@@ -21,7 +21,7 @@ After:
 ## Description
 
 Adds the `verify` skill: it checks the formatting, lint, build and tests of what
-a change affects and reports only the failures. `ship` and the verifier subagent
+a change affects and reports only the failures. `ship-changes` and the verifier subagent
 build on it.
 ```
 

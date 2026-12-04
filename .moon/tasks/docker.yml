@@ -1,0 +1,53 @@
+$schema: 'https://moonrepo.dev/schemas/v2/tasks.json'
+
+# Docker tasks of every app, as aliases for compose.yaml with the app's profile:
+# the app and the services it needs. The `Build images` CI job asks moon which
+# `docker/build` tasks a change affects and passes those apps to buildx bake, so
+# the inputs and deps of `docker/build` decide which images a PR rebuilds.
+inheritedBy:
+  layer: 'application'
+
+fileGroups:
+  # Shared build inputs: a change to any of them can break every image.
+  docker:
+    - '/Dockerfile'
+    - '/.dockerignore'
+    - '/compose.yaml'
+    - '/docker-bake.hcl'
+    - '/Cargo.toml'
+    - '/Cargo.lock'
+    - '/bun.lock'
+    - '/package.json'
+    - '/.prototools'
+    - '/rust-toolchain.toml'
+    - '/tsconfig.base.json'
+    - '/.moon/**/*'
+
+tasks:
+  docker/build:
+    description: 'Build the Docker images of the app and the services it needs.'
+    command: 'docker compose --profile $project build'
+    type: 'run'
+    # Links the images to the libraries in `dependsOn`, so a change to one of
+    # them affects the app. `check` because every library has one.
+    deps:
+      - '^:check'
+    inputs:
+      - '**/*'
+      - '@group(docker)'
+    options:
+      # CI builds the images in their own job, outside `moon ci`, so a local
+      # verify doesn't need Docker.
+      cache: false
+      runInCI: false
+      runFromWorkspaceRoot: true
+
+  docker/up:
+    description: 'Start the app and the services it needs in the background.'
+    command: 'docker compose --profile $project up -d'
+    type: 'run'
+    inputs: []
+    options:
+      cache: false
+      runInCI: false
+      runFromWorkspaceRoot: true

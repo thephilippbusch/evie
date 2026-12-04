@@ -1,5 +1,12 @@
-# The local stack: `docker compose up` at the repository root. Host ports bind
-# to 127.0.0.1 only.
+# The local stack, at the repository root. Host ports bind to 127.0.0.1 only.
+#
+#   docker compose --profile '*' up    # everything
+#   moon run <app>:docker/up           # one app and the services it needs
+#
+# Every app has a profile with its own services and the ones it calls;
+# services without a profile, such as postgres, always start. CI builds the
+# images with buildx bake, which also reads docker-bake.hcl for the layer cache
+# and the groups of apps with more than one image.
 #
 # The credentials below are for local development only. Never reuse them for
 # a shared or deployed database.
@@ -36,6 +43,7 @@ services:
   # One-shot: applies the pending domain migrations, then exits. The backend
   # never migrates on start.
   migrate:
+    profiles: ['backend', 'frontend']
     build:
       context: .
       target: migrate
@@ -47,6 +55,7 @@ services:
 
   # No host port: the browser never talks gRPC, only the frontend server does.
   backend:
+    profiles: ['backend', 'frontend']
     build:
       context: .
       target: backend
@@ -58,9 +67,12 @@ services:
         condition: service_completed_successfully
 
   frontend:
+    profiles: ['frontend']
     build:
       context: .
       target: frontend
+    environment:
+      BACKEND_URL: http://backend:50051
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

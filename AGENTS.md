@@ -17,14 +17,14 @@ Work is tracked in [GitHub milestones](https://github.com/thephilippbusch/evie/m
 | `.agents/skills/` | Agent Skills shared by every agent; `.claude/skills` is a symlink to it                                                                                                                                                                                                                                                             |
 | `.claude/agents/` | Claude Code subagents                                                                                                                                                                                                                                                                                                               |
 | `.moon/`          | moon workspace config, and the `app` and `library` templates for new projects in `.moon/templates/`. The root [`moon.yml`](moon.yml) is the `root` project, for repo-wide tasks                                                                                                                                                     |
-| `Dockerfile`      | Every app image, one target each, built from a moon scaffold; `compose.yaml` runs them as the local stack                                                                                                                                                                                                                           |
+| `Dockerfile`      | Every app image, one target each, built from a moon scaffold; `compose.yaml` runs them as the local stack, `docker-bake.hcl` groups them per app and adds the CI layer cache                                                                                                                            |
 
 Every moon project has its own `AGENTS.md` (with a `CLAUDE.md` symlink) covering its purpose, structure, commands and local rules.
 Read it before you change that project. Where it differs from this file, the project file wins.
 
 ## Stack
 
-- **Frontend:** SolidStart + evie's own component library on Kobalte (`libs/ui`), written in idiomatic Effect. The SolidStart server is the BFF.
+- **Frontend:** SolidStart + evie's own component library on Kobalte (`libs/ui`), written in idiomatic Effect. The SolidStart server is the BFF; it also serves the JSON API for the mobile apps under `/api/v1/`.
 - **Backend:** Rust, Tokio, Tonic (gRPC), SeaORM.
 - **Database:** PostgreSQL.
 - **Auth:** BetterAuth in the BFF, persisted through Drizzle.
@@ -41,10 +41,10 @@ moon run <project>:<task>         # one task in one project, e.g. moon run backe
 moon run :<task>                  # a task in every project that has it, e.g. moon run :lint
 moon check --all                  # build, lint, type-check and test every project
 moon ci                           # the affected tasks, as CI runs them
-docker compose up                 # local stack: PostgreSQL, Mailpit, backend, frontend
+docker compose --profile '*' up   # local stack: PostgreSQL, Mailpit, backend, frontend
 ```
 
-Standard tasks: `build`, `lint`, `check`, `typecheck`, `format`, `test`, `codegen`, `migrate`. Rust and TypeScript projects inherit theirs from `.moon/tasks/rust.yml` and `.moon/tasks/typescript.yml`. `lint` only lints. `check` runs every static check without writing: `lint`, the type check (`typecheck` for TypeScript; clippy for Rust) and the formatting (rustfmt, Biome). It never builds or runs tests. The `check` task is not the `moon check` command, which runs every build and test task, `check` included.
+Standard tasks: `build`, `lint`, `check`, `typecheck`, `format`, `test`, `codegen`, `migrate`. Rust and TypeScript projects inherit theirs from `.moon/tasks/rust.yml` and `.moon/tasks/typescript.yml`. Apps also inherit `docker/build` and `docker/up` from `.moon/tasks/docker.yml`, which build and start the app's compose profile; CI builds the images of the affected apps. `lint` only lints. `check` runs every static check without writing: `lint`, the type check (`typecheck` for TypeScript; clippy for Rust) and the formatting (rustfmt, Biome). It never builds or runs tests. The `check` task is not the `moon check` command, which runs every build and test task, `check` included.
 Git hooks install themselves on the first `moon run` in a checkout, or with `moon sync hooks`. `pre-commit` formats the staged Markdown, JSON and YAML files with dprint and stages the result; `commit-msg` rejects messages that aren't Conventional Commits.
 Add dependencies with the native tool inside the project: `bun add <pkg>` or `cargo add <crate>`.
 Releases: a `feat`, `fix`, `perf` or `revert` squash commit on `main` makes release-please open or update the release PR; merging it tags `vX.Y.Z`, writes `CHANGELOG.md` and creates the GitHub release.
@@ -87,7 +87,7 @@ Non-negotiable. Each rule will link to its ADR once it exists.
 | 6. PR        | Conventional Commit title, link the issue                   | `pull-request`                                                                                                 |
 | 7. Review    | Run the focus reviewers and address the findings            | `review`                                                                                                       |
 
-`ship` chains steps 4–6. `check-milestone` shows what is still missing in a milestone.
+`ship-changes` chains steps 4–6. `check-milestone` shows what is still missing in a milestone.
 
 ## Skills
 
@@ -95,7 +95,7 @@ In `.agents/skills/`, following the [Agent Skills spec](https://agentskills.io/s
 Check skills, subagents and every `AGENTS.md` with `moon run root:validate-agent-files`; CI runs it on every PR.
 _Building blocks_ do one task and are reused by other skills; _workflows_ chain them.
 
-- **Git & delivery:** [`conventional-commits`](.agents/skills/conventional-commits/SKILL.md), [`branch`](.agents/skills/branch/SKILL.md), [`commit`](.agents/skills/commit/SKILL.md), [`pull-request`](.agents/skills/pull-request/SKILL.md) · workflow [`ship`](.agents/skills/ship/SKILL.md)
+- **Git & delivery:** [`conventional-commits`](.agents/skills/conventional-commits/SKILL.md), [`branch`](.agents/skills/branch/SKILL.md), [`commit`](.agents/skills/commit/SKILL.md), [`pull-request`](.agents/skills/pull-request/SKILL.md) · workflow [`ship-changes`](.agents/skills/ship-changes/SKILL.md)
 - **Issues & milestones:** [`issue`](.agents/skills/issue/SKILL.md), [`check-milestone`](.agents/skills/check-milestone/SKILL.md)
 - **moon:** [`moon-query`](.agents/skills/moon-query/SKILL.md), [`moon-run`](.agents/skills/moon-run/SKILL.md), [`moon-new-library`](.agents/skills/moon-new-library/SKILL.md), [`moon-new-app`](.agents/skills/moon-new-app/SKILL.md), [`moon-add-task`](.agents/skills/moon-add-task/SKILL.md)
 - **Quality:** [`verify`](.agents/skills/verify/SKILL.md), [`writing-style`](.agents/skills/writing-style/SKILL.md), [`rust-conventions`](.agents/skills/rust-conventions/SKILL.md), [`typescript-conventions`](.agents/skills/typescript-conventions/SKILL.md)

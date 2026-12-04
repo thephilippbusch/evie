@@ -17,8 +17,9 @@ Stack-specific patterns belong to their own skills: Effect services, layers, `Co
 
 ## Structure
 
-- Group code by feature in `src/<feature>/` (`events/`, `bookings/`); helpers that belong to no feature go in `src/lib/`.
-- Route files in `src/routes/` stay thin: they load data and render components from feature folders.
+- An app's `src/` splits by role first, then by feature: `server/` for all logic, the UI by Solid concept (`components/`, `layouts/`, `stores/`, `contexts/`, `primitives/`), and `routes/` for routing. Inside each, one folder per feature: `server/services/events/`, `components/events/`.
+- The UI holds as little logic as possible. Routes stay thin: they load data from server functions and pass it to components as props. Components and layouts import from `server/` only with `import type`.
+- Pure helpers that server and UI both use and that belong to no feature go in `src/lib/`.
 - One concept per module: a file exports one main thing plus its own types. A second concept gets its own file.
 - Write functions and components as `const` arrow functions, not `function` declarations. A route defines its component as a `const` and ends with `export default <Name>;`.
 - Named exports only. Default exports only where a framework requires them, such as SolidStart route files.
@@ -28,7 +29,7 @@ Stack-specific patterns belong to their own skills: Effect services, layers, `Co
 
 ## Naming
 
-- Files and folders are kebab-case: `booking-form.tsx`, `free-places.ts`.
+- Files and folders are camelCase: `freePlaces.ts`, `server/services/`. Component files are PascalCase, like the component: `BookingForm.tsx`. Route files are kebab-case, because they name URLs: `routes/my-events.tsx`. Biome checks it.
 - Types and components are PascalCase; functions, variables and parameters camelCase.
 - Module-level primitive constants are UPPER_SNAKE_CASE; objects, arrays and functions stay camelCase.
 - Acronyms are words: `eventId`, `IcsExport`, not `eventID`, `ICSExport`.
@@ -47,7 +48,7 @@ Stack-specific patterns belong to their own skills: Effect services, layers, `Co
 ## Testing
 
 - Use `bun test` with imports from `bun:test`.
-- A test file sits next to its source: `free-places.ts` and `free-places.test.ts`.
+- A test file sits next to its source: `freePlaces.ts` and `freePlaces.test.ts`.
 - `describe` names the unit; `test` states the behaviour as a sentence. Use `test`, not `it`.
 - Test through a module's exports; don't export internals for a test.
 - Don't `mock.module` your own code; pass the dependency in instead.

@@ -48,7 +48,7 @@ The source of truth for the CI validator, `evie-dev validate-agent-files` in `to
 ## Building blocks and workflows
 
 - A _building block_ does one task and is reused by other skills, e.g. `commit`, `verify`, `moon-run`.
-- A _workflow_ chains building blocks as numbered steps and adds no task logic of its own, e.g. `ship` = `verify` → `commit` → `pull-request`.
+- A _workflow_ chains building blocks as numbered steps and adds no task logic of its own, e.g. `ship-changes` = `verify` → `commit` → `pull-request`.
 
 Details in [references/skills.md](references/skills.md#building-blocks-and-workflows).
 

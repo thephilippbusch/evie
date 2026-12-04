@@ -21,16 +21,18 @@ description: Builds a presentational component for evie's `@evie/ui` library on 
    - Static layout (like `card`): plain elements.
 3. Create the folder `libs/ui/src/<name>/` and keep everything for the component in it:
 
-   | File                      | Holds                                                                         |
-   | ------------------------- | ----------------------------------------------------------------------------- |
-   | `<name>.tsx`              | the component and its parts, such as `Card` and `CardTitle`                   |
-   | `<name>-variants.ts`      | the `cva` variants; bun can't load Solid JSX, so they live outside the `.tsx` |
-   | `<name>-variants.test.ts` | tests of the variants, e.g. that every size keeps the 44 px touch target      |
-   | `<helper>.ts`             | a helper only this component uses, with its `<helper>.test.ts`                |
+   | File                     | Holds                                                                         |
+   | ------------------------ | ----------------------------------------------------------------------------- |
+   | `<Name>.tsx`             | the component and its parts, such as `Card` and `CardTitle`                   |
+   | `<name>Variants.ts`      | the `cva` variants; bun can't load Solid JSX, so they live outside the `.tsx` |
+   | `<name>Variants.test.ts` | tests of the variants, e.g. that every size keeps the 44 px touch target      |
+   | `<helper>.ts`            | a helper only this component uses, with its `<helper>.test.ts`                |
+
+   The folder is camelCase (`src/dropdownMenu/`), the component file PascalCase (`DropdownMenu.tsx`), every other file camelCase.
 
    Library-wide helpers go in `src/utils/` and are imported as `#utils/<name>`. Import within the folder with `./`; never `../`.
 4. Write each part as a `const` arrow function.
-   - On a Kobalte primitive, use the shape of `libs/ui/src/button/button.tsx`:
+   - On a Kobalte primitive, use the shape of `libs/ui/src/button/Button.tsx`:
 
      ```tsx
      const Thing = <T extends ValidComponent = "div">(props: PolymorphicProps<T, ThingProps<T>>) => {
@@ -47,12 +49,12 @@ description: Builds a presentational component for evie's `@evie/ui` library on 
      export { Thing };
      ```
 
-     Keep the cast and its comment from `button.tsx`: it narrows the generic props so `splitProps` and Kobalte's types fit.
-   - On plain elements, use the shape of `libs/ui/src/card/card.tsx`: `Component<ComponentProps<"div">>`, with `splitProps` for `class`. A part whose element varies, like `CardTitle`'s heading level, takes an `as` prop and renders `Dynamic`.
+     Keep the cast and its comment from `Button.tsx`: it narrows the generic props so `splitProps` and Kobalte's types fit.
+   - On plain elements, use the shape of `libs/ui/src/card/Card.tsx`: `Component<ComponentProps<"div">>`, with `splitProps` for `class`. A part whose element varies, like `CardTitle`'s heading level, takes an `as` prop and renders `Dynamic`.
    - With several parts, follow [references/compound.md](references/compound.md).
 5. Style focus, disabled and other states from the tokens, as [references/states.md](references/states.md) shows.
 6. Give every control and dialog an accessible name through props, as [references/accessible-names.md](references/accessible-names.md) shows.
-7. Use it as `@evie/ui/<name>`: the `./*` export in `libs/ui/package.json` maps it to `src/<name>/<name>.tsx`. Nothing to register.
+7. Export it in `libs/ui/package.json`, next to the others: `"./<name>": "./src/<name>/<Name>.tsx"`. Apps import it as `@evie/ui/<name>`.
 8. Check with `moon run ui:check ui:test`, then `moon run frontend:build` if the frontend uses it. Use the `moon-run` skill.
 9. Check it in the running frontend, see [Check it in the browser](#check-it-in-the-browser).
 10. If the change adds a kind of file, a library-wide helper, an export or a dependency, update `libs/ui/AGENTS.md`. Add a package with `bun add <pkg>` in `libs/ui/`.

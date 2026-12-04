@@ -1,44 +1,70 @@
 # Structure
 
-## Feature folders
+## Roles first, then features
 
-Group by feature, not by kind of file. Routes stay thin and import from the features.
+An app's `src/` splits by role: server code, UI and routing never share a folder. Inside each role, one folder per feature.
 
 ```text
 src/
-├── routes/                     # SolidStart file routes; thin, default exports
+├── routes/                         # routing only: thin pages and API routes, default exports
+│   ├── events/
+│   │   └── [eventId].tsx           # page: loads with a server function, renders components
+│   └── api/v1/
+│       └── events/[eventId].ts     # API route for the mobile apps: runs a server/api effect
+├── layouts/
+│   └── AppShell.tsx                # layouts around pages
+├── components/                     # Solid components, grouped by feature
 │   └── events/
-│       └── [eventId].tsx
-├── events/
-│   ├── event-card.tsx
-│   ├── event-card.test.tsx
-│   └── event-dates.ts
-├── bookings/
-│   ├── booking-form.tsx
-│   ├── free-places.ts
-│   └── free-places.test.ts
-└── lib/                        # helpers that belong to no feature
+│       ├── EventCard.tsx
+│       └── eventCardTexts.ts
+├── stores/                         # Solid stores (createStore), by feature
+├── contexts/                       # context providers
+├── primitives/                     # reactive create* helpers, Solid's hooks
+├── server/                         # all logic; runs only on the server
+│   ├── functions/events/getEvent.ts      # server functions (query, action)
+│   ├── services/events/events.ts         # Effect services and the feature's effects
+│   ├── services/events/events.test.ts
+│   ├── api/events/eventApi.ts            # the effect an API route runs
+│   ├── backend/                          # gRPC plumbing every client service shares
+│   └── runtime.ts                        # appRuntime
+└── lib/                            # pure helpers that server and UI share
     └── dates.ts
 ```
 
-Not this:
+Create a folder when the first file needs it; don't add empty ones. The `effect-service` skill covers `server/`; UI primitives that apps share live in `libs/ui` and follow the `ui-component` skill.
 
-```text
-src/
-├── components/
-├── hooks/
-├── types/
-└── utils/
+## Logic stays on the server
+
+The UI shows data and reports what people do; it decides nothing a server function or API route would also need.
+
+- `server/` imports nothing from the UI folders.
+- Components and layouts import from `server/` only types, with `import type`, which leaves no server code in the browser bundle. They get data and callbacks as props and never call server functions. Stores may call server functions.
+- Routes load data with server functions (`createAsync`) and pass it down. API routes run their effect from `server/api/` with `appRuntime`.
+- The server function and the API route of a feature run the same effect from `server/services/`, so the web app and the mobile apps share one logic.
+
+```tsx
+// src/routes/events/[eventId].tsx
+import { createAsync, useParams } from "@solidjs/router";
+import { Show } from "solid-js";
+import { EventCard } from "~/components/events/EventCard";
+import { eventCardTexts } from "~/components/events/eventCardTexts";
+import { getEvent } from "~/server/functions/events/getEvent";
+
+const EventPage = () => {
+  const params = useParams<{ eventId: string }>();
+  const event = createAsync(() => getEvent(params.eventId));
+  return <Show when={event()}>{(view) => <EventCard view={view()} texts={eventCardTexts.en} />}</Show>;
+};
+
+export default EventPage;
 ```
-
-UI components live in `libs/ui` and follow their own skill, `ui-component`.
 
 ## One concept per module
 
 A file exports one main thing, plus the types that belong to it. When a second concept shows up, move it to its own file.
 
 ```ts
-// src/bookings/free-places.ts
+// src/server/services/bookings/freePlaces.ts
 export type Capacity = {
   readonly places: number;
   readonly booked: number;
@@ -49,36 +75,23 @@ export const freePlaces = ({ places, booked }: Capacity): number => Math.max(pla
 
 ## Exports
 
-Named exports only. Default exports only where a framework requires one, such as a SolidStart route:
-
-```tsx
-// src/routes/events/[eventId].tsx
-import { useParams } from "@solidjs/router";
-import { EventCard } from "~/events/event-card";
-
-const EventPage = () => {
-  const params = useParams<{ eventId: string }>();
-  return <EventCard eventId={params.eventId} />;
-};
-
-export default EventPage;
-```
+Named exports only. Default exports only where a framework requires one, such as a SolidStart page route, as above. An API route exports its HTTP method handlers by name: `export const GET = …`.
 
 Export only what another module uses. Helpers stay unexported, so they can change freely.
 
 ## Imports
 
-- Across folders: the `~/` alias for `src/`, e.g. `import { freePlaces } from "~/bookings/free-places";`.
-- Within a folder: `./`, e.g. `import { freePlaces } from "./free-places";`.
+- Across folders: the `~/` alias for `src/`, e.g. `import { freePlaces } from "~/server/services/bookings/freePlaces";`.
+- Within a folder: `./`, e.g. `import { freePlaces } from "./freePlaces";`.
 - Never `../`: the alias keeps imports stable when files move.
 - No barrel `index.ts` files that re-export a folder. Import from the defining file, so the import shows where a thing lives and bundles stay small.
 
 ```ts
 // wrong
-import { freePlaces } from "~/bookings";
+import { freePlaces } from "~/server/services/bookings";
 import { formatDay } from "../lib/dates";
 
 // right
-import { freePlaces } from "~/bookings/free-places";
+import { freePlaces } from "~/server/services/bookings/freePlaces";
 import { formatDay } from "~/lib/dates";
 ```

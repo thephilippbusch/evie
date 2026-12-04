@@ -22,7 +22,7 @@ export class InvalidBooking extends Data.TaggedError("InvalidBooking")<{
 ```
 
 - The tag equals the class name; both read as a noun phrase: `PlaceFull`, `EventNotFound`, `BackendUnavailable`.
-- Errors that only one service raises live in that service's file. Errors that several features share, such as `BackendUnavailable`, live in their own file in `src/lib/`.
+- Errors that only one service raises live in that service's file. Errors that several features share, such as `BackendUnavailable`, live in their own file in `src/server/`, such as `src/server/backend/callBackend.ts`.
 
 ## Failures and defects
 
@@ -60,11 +60,11 @@ const view = loadEvent(eventId).pipe(
 );
 ```
 
-A server function handles every failure the page shows to people and returns it as a variant of its result (see [runtime.md](runtime.md)). What's left is unexpected: log it once at that boundary with `Effect.tapCause(Effect.logError)` and let it reject.
+The view effect handles every failure the page shows to people and returns it as a variant of its result (see [runtime.md](runtime.md)). What's left is unexpected: the server function logs it once with `Effect.tapCause(Effect.logError)` and lets it reject; an API route's `apiResponse` logs it and answers 500.
 
 ## Rules
 
 - Never `throw` in Effect code, and never `catch` with `try`/`catch`; use `Effect.try` or `Effect.tryPromise`.
 - Never put a message for people into an error. The page picks the text from the tag, in German and English.
 - Don't widen errors to `unknown` or `Error`; keep the union of tags in the type.
-- Keep secrets, tokens and request bodies out of errors and logs. Settings stay `Redacted` in error fields; a rejected server function shows the browser only a generic error.
+- Keep secrets, tokens and request bodies out of errors and logs. Settings stay `Redacted` in error fields; a rejected server function shows the browser only a generic error, and an API route answers only `{"_tag":"InternalError"}`.

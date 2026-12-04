@@ -32,7 +32,13 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 
 **Browser and backend**
 
-- The browser never talks gRPC. gRPC clients live in server-only code; client components call SolidStart server functions, and those call the backend.
+- The browser never talks gRPC. gRPC clients live in server-only code; pages call SolidStart server functions, mobile apps call API routes, and both call the backend.
+
+**Frontend layout** (`apps/frontend`)
+
+- Server code, UI and routing stay apart: logic in `src/server/`, components, layouts and stores in their own folders, routing in `src/routes/`. `src/server/` imports nothing from the UI.
+- Components and layouts import from `src/server/` only types (`import type`), get data and callbacks as props and never call server functions. Logic that a server function or API route also needs doesn't sit in a component.
+- A feature's server function and API route run the same view effect; the API route sits under `/api/v1/` and maps the view's `_tag` to the HTTP status through `apiResponse`.
 - The BFF reaches domain data only through the backend, never through the domain database.
 
 **Schemas**
@@ -52,7 +58,7 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 - Services are a `Context.Service` with a `Layer`; code gets them from the context, not by importing an instance.
 - Configuration comes from `Config`, never `process.env`.
 - Data at a boundary has a `Schema`; errors are `Data.TaggedError` classes, not `throw` or plain `Error`.
-- Effects run at the edge, in the server function or route; no `Effect.runPromise` inside services.
+- Effects run at the edge, in the server function or API route, through `appRuntime`; no `Effect.runPromise` inside services.
 
 **Generated code**
 
@@ -88,10 +94,10 @@ Return only this JSON object: no code fence, no text before or after it.
   "findings": [
     {
       "severity": "critical",
-      "file": "apps/web/src/events/event-list.tsx",
+      "file": "apps/frontend/src/components/events/EventList.tsx",
       "line": 8,
       "problem": "A client component imports the gRPC client, so the browser would talk gRPC.",
-      "fix": "Move the call into a server function and call that from the component."
+      "fix": "Move the call into a server function, load it in the route and pass the result to the component as a prop."
     }
   ]
 }
