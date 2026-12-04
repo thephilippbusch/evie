@@ -87,7 +87,7 @@ Non-negotiable. Each rule will link to its ADR once it exists.
 | 6. PR        | Conventional Commit title, link the issue                   | `pull-request`                                                                                                 |
 | 7. Review    | Run the focus reviewers and address the findings            | `review`                                                                                                       |
 
-`ship` chains steps 4–6. `check-milestone` shows what is still missing in a milestone.
+`ship-changes` chains steps 4–6. `check-milestone` shows what is still missing in a milestone.
 
 ## Skills
 
@@ -95,7 +95,7 @@ In `.agents/skills/`, following the [Agent Skills spec](https://agentskills.io/s
 Check skills, subagents and every `AGENTS.md` with `moon run root:validate-agent-files`; CI runs it on every PR.
 _Building blocks_ do one task and are reused by other skills; _workflows_ chain them.
 
-- **Git & delivery:** [`conventional-commits`](.agents/skills/conventional-commits/SKILL.md), [`branch`](.agents/skills/branch/SKILL.md), [`commit`](.agents/skills/commit/SKILL.md), [`pull-request`](.agents/skills/pull-request/SKILL.md) · workflow [`ship`](.agents/skills/ship/SKILL.md)
+- **Git & delivery:** [`conventional-commits`](.agents/skills/conventional-commits/SKILL.md), [`branch`](.agents/skills/branch/SKILL.md), [`commit`](.agents/skills/commit/SKILL.md), [`pull-request`](.agents/skills/pull-request/SKILL.md) · workflow [`ship-changes`](.agents/skills/ship-changes/SKILL.md)
 - **Issues & milestones:** [`issue`](.agents/skills/issue/SKILL.md), [`check-milestone`](.agents/skills/check-milestone/SKILL.md)
 - **moon:** [`moon-query`](.agents/skills/moon-query/SKILL.md), [`moon-run`](.agents/skills/moon-run/SKILL.md), [`moon-new-library`](.agents/skills/moon-new-library/SKILL.md), [`moon-new-app`](.agents/skills/moon-new-app/SKILL.md), [`moon-add-task`](.agents/skills/moon-add-task/SKILL.md)
 - **Quality:** [`verify`](.agents/skills/verify/SKILL.md), [`writing-style`](.agents/skills/writing-style/SKILL.md), [`rust-conventions`](.agents/skills/rust-conventions/SKILL.md), [`typescript-conventions`](.agents/skills/typescript-conventions/SKILL.md)
