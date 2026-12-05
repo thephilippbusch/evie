@@ -1,6 +1,6 @@
 # States
 
-Kobalte sets `data-*` attributes on its parts for each state, and native elements have pseudo-classes. Style both with Tailwind variants and colours from the tokens in `libs/ui/src/styles.css`, so dark mode follows on its own. `libs/ui/src/button/button-variants.ts` is the model.
+Kobalte sets `data-*` attributes on its parts for each state, and native elements have pseudo-classes. Style both with Tailwind variants and colours from the tokens in `libs/ui/src/styles.css`, so dark mode follows on its own. `libs/ui/src/button/buttonVariants.ts` is the model.
 
 | State                         | Classes                                                                                            |
 | ----------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -20,12 +20,12 @@ Kobalte sets `data-*` attributes on its parts for each state, and native element
 
 ## Test them
 
-Put the state classes in the `cva` base or variants, and assert on them in `<name>-variants.test.ts`, as `button-variants.test.ts` asserts the touch target:
+Put the state classes in the `cva` base or variants, and assert on them in `<name>Variants.test.ts`, as `buttonVariants.test.ts` asserts the touch target:
 
 ```ts
-// libs/ui/src/thing/thing-variants.test.ts
+// libs/ui/src/thing/thingVariants.test.ts
 import { describe, expect, test } from "bun:test";
-import { thingVariants } from "./thing-variants";
+import { thingVariants } from "./thingVariants";
 
 const VARIANTS = ["default", "brand"] as const;
 

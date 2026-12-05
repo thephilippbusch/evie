@@ -7,7 +7,7 @@ Tests use `bun test` next to the source, as the `typescript-conventions` skill s
 Provide its live layer, and settings through a `ConfigProvider`:
 
 ```ts
-// src/invites/invites.test.ts
+// src/server/services/invites/invites.test.ts
 import { describe, expect, test } from "bun:test";
 import { ConfigProvider, Effect } from "effect";
 import { Invites, invitesLive } from "./invites";
@@ -44,11 +44,11 @@ describe("Invites", () => {
 When the service under test needs another service, provide a test layer for that one. `Layer.succeed` with the service's `of` builds it from plain values:
 
 ```ts
-// src/events/event-page.test.ts
+// src/server/services/events/eventPage.test.ts
 import { describe, expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
-import { Invites } from "~/invites/invites";
-import { EventPage, eventPageLive } from "./event-page";
+import { Invites } from "~/server/services/invites/invites";
+import { EventPage, eventPageLive } from "./eventPage";
 
 const invitesTest = Layer.succeed(
   Invites,
@@ -96,9 +96,14 @@ test("gives up on the backend after 5 seconds", async () => {
 
 Fork the effect that waits, move the clock past its deadline, then join the fiber.
 
-## Server functions
+## Server functions and API routes
 
-Don't test server functions through SolidStart. Keep their effect small and test the services it calls. When the mapping from failures to the view is worth a test, move the effect into `src/<feature>/<feature>-view.ts` as an exported effect and test it there with test layers; bun can't load the server function file, because `@solidjs/router` throws outside the browser. The `grpc-e2e` skill's `references/ui.md` shows the ping example.
+Don't test server functions or API routes through SolidStart: bun can't load a server function file, because `@solidjs/router` throws outside the browser. Test what they run instead:
+
+- The view effect in `src/server/services/<feature>/<feature>View.ts`, with test layers: one test per variant, and one that an unhandled failure still fails.
+- The API effect in `src/server/api/<feature>/<feature>Api.ts`: one test per status code, asserting on `response.status` and `await response.json()`.
+
+The `grpc-e2e` skill's `references/ui.md` shows the ping example.
 
 ## Running
 

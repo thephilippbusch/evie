@@ -25,7 +25,7 @@ Read it before you change that project. Where it differs from this file, the pro
 
 ## Stack
 
-- **Frontend:** SolidStart + evie's own component library on Kobalte (`libs/ui`), written in idiomatic Effect. The SolidStart server is the BFF.
+- **Frontend:** SolidStart + evie's own component library on Kobalte (`libs/ui`), written in idiomatic Effect. The SolidStart server is the BFF; it also serves the JSON API for the mobile apps under `/api/v1/`.
 - **Backend:** Rust, Tokio, Tonic (gRPC), SeaORM.
 - **Database:** PostgreSQL.
 - **Auth:** BetterAuth in the BFF, persisted through Drizzle.
