@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { type CallOptions, Code } from "@connectrpc/connect";
 import { Effect, Fiber } from "effect";
-import { callBackend } from "./call-backend";
+import { callBackend } from "./callBackend";
 
 describe("callBackend", () => {
   test("gives the call a 5 second deadline", async () => {

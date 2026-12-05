@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ConfigProvider, Effect } from "effect";
-import { BackendTransport, backendTransportLive } from "./backend-transport";
+import { BackendTransport, backendTransportLive } from "./backendTransport";
 
 const transportWith = (env: Record<string, string>) =>
   Effect.gen(function* () {

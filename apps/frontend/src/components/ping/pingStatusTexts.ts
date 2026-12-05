@@ -1,4 +1,4 @@
-import type { PingStatusTexts } from "./ping-status";
+import type { PingStatusTexts } from "./PingStatus";
 
 export const pingStatusTexts = {
   de: {

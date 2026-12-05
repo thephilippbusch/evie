@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Effect, Layer, Logger } from "effect";
-import { BackendError, BackendUnavailable } from "~/lib/call-backend";
-import { PingClient } from "./ping-client";
-import { pingView } from "./ping-view";
+import { BackendError, BackendUnavailable } from "~/server/backend/callBackend";
+import { PingClient } from "./pingClient";
+import { pingView } from "./pingView";
 
 const backendDoing = (
   ping: Effect.Effect<{ readonly version: string }, BackendUnavailable | BackendError>,

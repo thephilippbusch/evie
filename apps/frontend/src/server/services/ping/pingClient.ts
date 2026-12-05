@@ -1,8 +1,12 @@
 import { createClient } from "@connectrpc/connect";
 import { PingService } from "@evie/proto/evie/ping/v1/ping_pb";
 import { Context, Effect, Layer, Schema } from "effect";
-import { BackendTransport } from "~/lib/backend-transport";
-import { type BackendError, type BackendUnavailable, callBackend } from "~/lib/call-backend";
+import { BackendTransport } from "~/server/backend/backendTransport";
+import {
+  type BackendError,
+  type BackendUnavailable,
+  callBackend,
+} from "~/server/backend/callBackend";
 
 const Ping = Schema.Struct({ version: Schema.Trim.check(Schema.isNonEmpty()) });
 type Ping = typeof Ping.Type;
