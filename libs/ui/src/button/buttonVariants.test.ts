@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { cn } from "#utils/cn";
-import { buttonVariants } from "./button-variants";
+import { buttonVariants } from "./buttonVariants";
 
 const SIZES = ["default", "sm", "lg", "icon"] as const;
 

@@ -9,12 +9,12 @@ evie's own component library, `@evie/ui`: presentational components built on [Ko
 | Path                    | Contents                                                                                            |
 | ----------------------- | --------------------------------------------------------------------------------------------------- |
 | `src/styles.css`        | Tailwind CSS, the design tokens (light and dark) and base styles; imported as `@evie/ui/styles.css` |
-| `src/<name>/<name>.tsx` | One component and its parts, such as `src/button/button.tsx`; imported as `@evie/ui/<name>`         |
-| `src/<name>/`           | Everything else for that component: its variants (`<name>-variants.ts`), tests and helpers          |
+| `src/<name>/<Name>.tsx` | One component and its parts, such as `src/button/Button.tsx`; imported as `@evie/ui/<name>`         |
+| `src/<name>/`           | Everything else for that component: its variants (`<name>Variants.ts`), tests and helpers           |
 | `src/utils/`            | Library-wide helpers, such as `cn`; imported as `#utils/<name>` inside the library                  |
 | `tsconfig.json`         | Compiler options for Solid and bun; extends the root `tsconfig.base.json`                           |
 
-The package ships its sources; the app's Vite build compiles them. It has no barrel file: the `./*` export of [`package.json`](package.json) maps `@evie/ui/<name>` to `src/<name>/<name>.tsx`, and `@evie/ui/cn` to `src/utils/cn.ts`.
+The package ships its sources; the app's Vite build compiles them. It has no barrel file: each component has its own export in [`package.json`](package.json), such as `"./button": "./src/button/Button.tsx"`, which maps `@evie/ui/button` to the file. `@evie/ui/cn` maps to `src/utils/cn.ts`.
 
 ## Commands
 
@@ -34,7 +34,7 @@ Use the `ui-component` skill.
 
 ## Local rules
 
-- Follow the `typescript-conventions` skill.
+- Follow the `typescript-conventions` skill: component files in PascalCase (`Button.tsx`), every other file in camelCase (`buttonVariants.ts`), folders in camelCase (`src/button/`).
 - Components stay presentational: texts and data come in through props and children. No data loading, no Effect, no built-in texts.
 - Build interactive components on Kobalte primitives, and import each through its own subpath.
 - Import within a folder with `./` and from `src/utils/` with `#utils/<name>`; never `../`. `#utils/*` is a package `imports` alias, so it resolves the same way inside any app, in `tsc` and in `bun test`.

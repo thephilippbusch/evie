@@ -4,14 +4,14 @@ The frontend server calls the backend with [Connect-ES](https://connectrpc.com/d
 
 ## First RPC
 
-1. Follow the First service only steps of the `effect-service` skill: they install `effect` and create `src/lib/runtime.ts`.
+1. Follow the First service only steps of the `effect-service` skill: they install `effect` and create `src/server/runtime.ts`.
 2. In `apps/frontend/`: `bun add @connectrpc/connect@^2 @connectrpc/connect-node@^2`.
 3. Add `"@evie/proto": "workspace:*"` to `dependencies` in `apps/frontend/package.json`, next to `@evie/ui`, and run `bun install`.
 4. Add `'proto'` to `dependsOn` in `apps/frontend/moon.yml`.
 5. Create the two shared files below.
 6. Document `BACKEND_URL` under Configuration in `apps/frontend/AGENTS.md`, and set it on the `frontend` service in `compose.yaml`: `BACKEND_URL: http://backend:50051`. For `bun run dev` next to `cargo run`, set `BACKEND_URL=http://127.0.0.1:50051`.
 
-### `src/lib/backend-transport.ts`
+### `src/server/backend/backendTransport.ts`
 
 ```ts
 import type { Transport } from "@connectrpc/connect";
@@ -30,7 +30,7 @@ export const backendTransportLive = Layer.effect(
 - `BACKEND_URL` has no default: a missing value fails the layer with a `ConfigError` on the first call, instead of silently calling localhost.
 - The backend serves plaintext gRPC with no auth of its own, so it stays on the internal network: no host port in `compose.yaml` or a deployment, and `BACKEND_URL` always points to an internal address.
 
-### `src/lib/call-backend.ts`
+### `src/server/backend/callBackend.ts`
 
 ```ts
 import { type CallOptions, Code, ConnectError } from "@connectrpc/connect";
@@ -68,18 +68,18 @@ export const callBackend = <A>(call: (options: CallOptions) => Promise<A>) =>
 
 ## The client service
 
-`src/<feature>/<area>-client.ts`. The response is decoded into the feature's own type, so pages never see protobuf messages, and proto3's empty defaults can't slip through.
+`src/server/services/<feature>/<area>Client.ts`. The response is decoded into the feature's own type, so pages never see protobuf messages, and proto3's empty defaults can't slip through.
 
 ```ts
-// src/ping/ping-client.ts
+// src/server/services/ping/pingClient.ts
 import { createClient } from "@connectrpc/connect";
 import { PingService } from "@evie/proto/evie/ping/v1/ping_pb";
 import { Context, Effect, Layer, Schema } from "effect";
-import { BackendTransport } from "~/lib/backend-transport";
-import { type BackendError, type BackendUnavailable, callBackend } from "~/lib/call-backend";
+import { BackendTransport } from "~/server/backend/backendTransport";
+import { type BackendError, type BackendUnavailable, callBackend } from "~/server/backend/callBackend";
 
 const Ping = Schema.Struct({ version: Schema.Trim.check(Schema.isNonEmpty()) });
-export type Ping = typeof Ping.Type;
+type Ping = typeof Ping.Type;
 
 /** Checks that the backend answers. */
 export class PingClient extends Context.Service<
@@ -122,7 +122,7 @@ Request fields are camelCase in TypeScript: `place_id` becomes `placeId`.
 Add the client to `appLayer` and give the clients the transport:
 
 ```ts
-// src/lib/runtime.ts
+// src/server/runtime.ts
 const appLayer = Layer.mergeAll(pingClientLive).pipe(Layer.provide(backendTransportLive));
 ```
 
@@ -131,13 +131,13 @@ const appLayer = Layer.mergeAll(pingClientLive).pipe(Layer.provide(backendTransp
 Test the client against an in-memory backend: `createRouterTransport` from `@connectrpc/connect` serves the service from plain functions, so the test needs no server and no mocks.
 
 ```ts
-// src/ping/ping-client.test.ts
+// src/server/services/ping/pingClient.test.ts
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { PingService } from "@evie/proto/evie/ping/v1/ping_pb";
 import { describe, expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
-import { BackendTransport } from "~/lib/backend-transport";
-import { PingClient, pingClientLive } from "./ping-client";
+import { BackendTransport } from "~/server/backend/backendTransport";
+import { PingClient, pingClientLive } from "./pingClient";
 
 const backendAnswering = (ping: () => { version: string }) =>
   pingClientLive.pipe(
