@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { PingClient } from "./ping-client";
+import { PingClient } from "./pingClient";
 
 /** What the page shows about the backend. */
 export type PingView =
