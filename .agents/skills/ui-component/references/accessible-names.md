@@ -15,7 +15,7 @@ Every control, dialog and field needs a name a screen reader can announce. `@evi
 
 - A name that the component needs is a required prop (`closeLabel: string`), not an optional one, so the type check catches a missing name.
 - A title that shouldn't show stays in the DOM with `class="sr-only"`; never drop it.
-- Pass `aria-*` props through `others`, as `button.tsx` does with `splitProps`, so apps can add them.
+- Pass `aria-*` props through `others`, as `Button.tsx` does with `splitProps`, so apps can add them.
 - Never set a name inside the library, not even a default such as "Close"; the app passes the German or English text.
 
 ## Check them

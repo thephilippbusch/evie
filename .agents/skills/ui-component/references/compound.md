@@ -1,12 +1,12 @@
 # Components with several parts
 
-Dialogs, menus, popovers, selects and tabs are Kobalte primitives with several parts, such as `Root`, `Trigger`, `Portal`, `Content` and `Title`. The library wraps them as one family in one folder and one file, `libs/ui/src/<name>/<name>.tsx`.
+Dialogs, menus, popovers, selects and tabs are Kobalte primitives with several parts, such as `Root`, `Trigger`, `Portal`, `Content` and `Title`. The library wraps them as one family in one folder and one file, `libs/ui/src/<name>/<Name>.tsx`.
 
 ## Rules
 
 - Name every part with the family prefix: `Dialog`, `DialogTrigger`, `DialogContent`, `DialogTitle`.
 - A part that needs no styling is the Kobalte part itself: `const Dialog = DialogPrimitive.Root;`.
-- A styled part has the polymorphic shape of `button.tsx`, typed with Kobalte's `<Primitive><Part>Props<T>`, such as `DialogPrimitive.DialogContentProps<T>`.
+- A styled part has the polymorphic shape of `Button.tsx`, typed with Kobalte's `<Primitive><Part>Props<T>`, such as `DialogPrimitive.DialogContentProps<T>`.
 - Put the parts that every use needs inside one part, so an app can't forget them: `DialogContent` renders `Portal`, `Overlay` and the close button.
 - A part that renders its own control takes that control's accessible name as a required prop, such as `closeLabel` (see [accessible-names.md](accessible-names.md)).
 - Export the parts and the props types of the styled parts; nothing else.

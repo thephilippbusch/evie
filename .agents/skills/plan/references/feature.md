@@ -17,13 +17,13 @@ Add these under Approach, and leave out the layers the feature doesn't touch.
 
 Plan them in this order; each one builds on the one before.
 
-| Layer       | What to plan                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------- |
-| proto       | new or changed messages and RPCs; run `codegen` after, never hand-edit the output                       |
-| backend     | SeaORM entities, a reviewed migration for every schema change, the service logic and its errors         |
-| BFF         | SolidStart server functions that call the backend over gRPC, with Effect services and `Schema` decoding |
-| UI          | routes and components; the browser talks only to server functions, never gRPC                           |
-| agent files | skills, subagents and `AGENTS.md` files, with the `authoring-skills` checklist and index updates        |
+| Layer       | What to plan                                                                                                                            |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| proto       | new or changed messages and RPCs; run `codegen` after, never hand-edit the output                                                       |
+| backend     | SeaORM entities, a reviewed migration for every schema change, the service logic and its errors                                         |
+| BFF         | in `src/server/`: the view effect, Effect services with `Schema` decoding, the server function and the `/api/v1/` API route that run it |
+| UI          | thin routes, and components, layouts and stores without logic; the browser talks only to server functions, never gRPC                   |
+| agent files | skills, subagents and `AGENTS.md` files, with the `authoring-skills` checklist and index updates                                        |
 
 ### Texts
 
