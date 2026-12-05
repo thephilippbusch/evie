@@ -7,9 +7,10 @@
     "#utils/*": "./src/utils/*.ts"
   },
   "exports": {
+    "./button": "./src/button/Button.tsx",
+    "./card": "./src/card/Card.tsx",
     "./cn": "./src/utils/cn.ts",
-    "./styles.css": "./src/styles.css",
-    "./*": "./src/*/*.tsx"
+    "./styles.css": "./src/styles.css"
   },
   "dependencies": {
     "@kobalte/core": "^0.13.14",

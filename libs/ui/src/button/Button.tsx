@@ -4,7 +4,7 @@ import type { VariantProps } from "class-variance-authority";
 import type { JSX, ValidComponent } from "solid-js";
 import { splitProps } from "solid-js";
 import { cn } from "#utils/cn";
-import { buttonVariants } from "./button-variants";
+import { buttonVariants } from "./buttonVariants";
 
 type ButtonProps<T extends ValidComponent = "button"> = ButtonPrimitive.ButtonRootProps<T> &
   VariantProps<typeof buttonVariants> & { class?: string | undefined; children?: JSX.Element };
