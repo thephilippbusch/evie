@@ -125,4 +125,20 @@ describe("lint-commit-msg.sh", () => {
   test("fails when the message file is missing", () => {
     expect(lint(["/nonexistent/COMMIT_EDITMSG"]).code).toBe(1);
   });
+
+  // dash, the sh of CI, and a C locale count ${#var} in bytes.
+  test("counts the header length in characters in any shell and locale", () => {
+    const shells = ["sh", "bash", "dash"].filter((shell) => Bun.which(shell));
+    const atLimit = `feat: ${"ä".repeat(94)}`;
+    for (const shell of shells) {
+      for (const locale of ["C", "C.UTF-8"]) {
+        const env = { ...process.env, LC_ALL: locale };
+        const label = `${shell} ${locale}`;
+        const lintWith = (message: string) => run([shell, SCRIPT, "-"], { stdin: message, env });
+
+        expect({ label, code: lintWith(atLimit).code }).toEqual({ label, code: 0 });
+        expect({ label, code: lintWith(`${atLimit}ä`).code }).toEqual({ label, code: 1 });
+      }
+    }
+  });
 });
