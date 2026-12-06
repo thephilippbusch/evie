@@ -1,11 +1,11 @@
 ---
 name: review-architecture
-description: Reviews a diff against evie's architecture and boundaries, such as the browser-to-gRPC rule, schema ownership, apps and libraries, idiomatic Effect and generated code, and returns JSON findings. Use when reviewing a PR, branch or uncommitted change for architecture or boundaries.
+description: Reviews a diff against evie's architecture and boundaries, such as layers, ports, DTOs and bounded contexts, the browser-to-gRPC rule, schema ownership, idiomatic Effect and generated code, and returns JSON findings. Use when reviewing a PR, branch or uncommitted change for architecture or boundaries.
 ---
 
 # Review: architecture
 
-Find the places where a change crosses evie's boundaries or breaks its structure. The rules come from the root `AGENTS.md` and the touched projects' `AGENTS.md` files. The `review` workflow runs this skill with the other `review-*` skills and merges the results.
+Find the places where a change crosses evie's boundaries or breaks its structure. The rules come from the root `AGENTS.md`, `docs/architecture/` and the touched projects' `AGENTS.md` files. The `review` workflow runs this skill with the other `review-*` skills and merges the results.
 
 ## Input
 
@@ -22,7 +22,7 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 ## Steps
 
 1. Get the diff for the target. If the command fails or the diff is empty, return `blocked` with the reason.
-2. Read the `AGENTS.md` of every moon project the diff touches: the file in the project's root directory, such as `apps/<name>/AGENTS.md`.
+2. Read the `AGENTS.md` of every moon project the diff touches: the file in the project's root directory, such as `apps/<name>/AGENTS.md`. If the diff touches `apps/backend` or `apps/frontend/src/server/`, read `docs/architecture/README.md` and `docs/architecture/domain-boundaries.md` too.
 3. For each hunk, read the code around it in the changed file: the function, the imports, the module it sits in. Don't read the whole repo.
 4. Go through the [checklist](#checklist) for every hunk.
 5. Report only problems in the change or caused by it. A problem that existed before and that the change doesn't touch is out of scope.
@@ -30,20 +30,32 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 
 ## Checklist
 
+**Layers and contexts** (`apps/backend`, `apps/frontend/src/server/`; see `docs/architecture/`)
+
+- Dependencies point inwards only: domain → nothing outer, application → domain, adapters → application. `moon run root:check-architecture` catches imports; check what it can't, such as a function that takes an adapter's type through a generic.
+- Code sits in its bounded context and layer. A new context, or an entity that moves, comes with its change to `docs/architecture/context-map.md`.
+- Each use case sits behind an inbound port, with its command or query, result and errors next to the port. Driving adapters depend on the port, not on the implementation.
+- Each outside dependency of a use case is a driven port: storage, another context, a backend service, the clock. No use case calls SeaORM, Connect or `fetch` directly.
+- No domain entity, value object, protobuf message or persistence model (SeaORM `Model`) crosses a layer outwards. Commands, queries and results hold primitives and kernel types only; repository ports are the one place that takes and returns entities.
+- Errors belong to their layer: domain errors never wrap `sea_orm::DbErr` or `ConnectError`; adapters map those to port errors and log the details once; driving adapters map use case errors to `tonic::Status` or an HTTP status.
+- Contexts talk only through ports: no import of another context, no read of its tables. The shared kernel holds types, not logic.
+- The BFF composes backend calls and declares its own orchestration entities; it doesn't copy a backend entity or mirror a backend context one to one.
+- Boundary signals from `docs/architecture/domain-boundaries.md` (a term with two meanings, a use case that changes two contexts at once, a chatty or cyclic port, a context that is too coarse or too sparse) are findings of severity `medium`, with the evidence.
+
 **Browser and backend**
 
 - The browser never talks gRPC. gRPC clients live in server-only code; pages call SolidStart server functions, mobile apps call API routes, and both call the backend.
 
 **Frontend layout** (`apps/frontend`)
 
-- Server code, UI and routing stay apart: logic in `src/server/`, components, layouts and stores in their own folders, routing in `src/routes/`. `src/server/` imports nothing from the UI.
-- Components and layouts import from `src/server/` only types (`import type`), get data and callbacks as props and never call server functions. Logic that a server function or API route also needs doesn't sit in a component.
-- A feature's server function and API route run the same view effect; the API route sits under `/api/v1/` and maps the view's `_tag` to the HTTP status through `apiResponse`.
+- Server code, UI and routing stay apart: logic in `src/server/` (kernel, platform, contexts and `runtime.ts`), components, layouts and stores in their own folders, routing in `src/routes/`. `src/server/` imports nothing from the UI.
+- Components and layouts import from `src/server/` only types (`import type`) from `application/`, `kernel/` or `adapters/functions/` (a server function's response), get data and callbacks as props and never call server functions. Logic that a server function or API route also needs doesn't sit in a component.
+- A use case's server function and API route are two driving adapters on the same inbound port; the API route sits under `/api/v1/` and maps the result's `_tag` to the HTTP status through `apiResponse`.
 - The BFF reaches domain data only through the backend, never through the domain database.
 
 **Schemas**
 
-- SeaORM owns the domain schema: domain entities and migrations live in the backend.
+- SeaORM owns the domain schema: `libs/domain-migrations` holds its migrations, and the backend app crate its generated persistence models. These are not domain entities; see `docs/architecture/glossary.md`.
 - Drizzle owns the `auth` schema and nothing else.
 - No foreign keys between the two schemas. The domain stores the BetterAuth user ID as an opaque value, with no join to `auth` tables.
 
