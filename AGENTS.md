@@ -17,7 +17,7 @@ Work is tracked in [GitHub milestones](https://github.com/thephilippbusch/evie/m
 | `.agents/skills/` | Agent Skills shared by every agent; `.claude/skills` is a symlink to it                                                                                                                                                                                                                                 |
 | `.claude/agents/` | Claude Code subagents                                                                                                                                                                                                                                                                                   |
 | `.moon/`          | moon workspace config, and the `app` and `library` templates for new projects in `.moon/templates/`. The root [`moon.yml`](moon.yml) is the `root` project, for repo-wide tasks                                                                                                                         |
-| `scripts/`        | Scripts run by `root` tasks, such as the commit hooks                                                                                                                                                                                                                                                   |
+| `scripts/`        | Scripts run by `root` tasks and hooks, such as the commit hooks and the Claude Code guardrails: bash, with TypeScript run by bun for complex logic                                                                                                                                                      |
 | `Dockerfile`      | Every app image, one target each, built from a moon scaffold; `compose.yaml` runs them as the local stack, `docker-bake.hcl` groups them per app and adds the CI layer cache                                                                                                                            |
 
 Every moon project has its own `AGENTS.md` (with a `CLAUDE.md` symlink) covering its purpose, structure, commands and local rules.
@@ -69,10 +69,11 @@ Non-negotiable. Each rule will link to its ADR once it exists.
 - Never edit `CHANGELOG.md` or the release manifest; release-please owns them.
 - Never push to `main` or force-push. Work on a branch and open a PR.
 - Never read `.env` files or other secrets.
-- Claude Code enforces the rules above with permissions in `.claude/settings.json` and a hook in `.claude/hooks/` (needs `jq`); list new generated or release-owned paths in [`protected-paths.txt`](.claude/hooks/protected-paths.txt).
+- Claude Code enforces the rules above with permissions in `.claude/settings.json` and the [`scripts/pre-tool-use.ts`](scripts/pre-tool-use.ts) hook; list new generated or release-owned paths in [`protected-paths.txt`](.claude/hooks/protected-paths.txt).
 - PR titles are Conventional Commits, checked in CI. PRs are squash-merged, and the commit takes the PR title and description. Before v1, PR titles use a type that doesn't release (`chore`, `ci`, `docs`, `ai`, …); only the PR that closes the last issue of a milestone is a `feat`.
 - From v0.5 on, participation features support acting for household members and managed profiles, and record who acted.
 - New apps are added with the `moon-new-app` skill, which registers them for releases and image builds.
+- Repository scripts, such as a hook or a repo-wide check, go in `scripts/`. Write them in bash with common CLI tools such as `jq`, and in TypeScript run by bun where the logic needs a real language. Never add another runtime, such as Python or uv. Only scripts in a skill's `scripts/` folder stay portable.
 - A change that adds or changes a workflow updates the matching `AGENTS.md` and skills.
 
 ## Workflow

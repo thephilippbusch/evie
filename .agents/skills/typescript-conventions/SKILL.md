@@ -29,7 +29,7 @@ Stack-specific patterns belong to their own skills: Effect services, layers, `Co
 
 ## Naming
 
-- Files and folders are camelCase: `freePlaces.ts`, `server/services/`. Component files are PascalCase, like the component: `BookingForm.tsx`. Route files are kebab-case, because they name URLs: `routes/my-events.tsx`. Biome checks it.
+- Files and folders are camelCase: `freePlaces.ts`, `server/services/`. Component files are PascalCase, like the component: `BookingForm.tsx`. Route files are kebab-case, because they name URLs: `routes/my-events.tsx`. So are repository scripts in `scripts/`, named like their bash script or task. Biome checks it.
 - Types and components are PascalCase; functions, variables and parameters camelCase.
 - Module-level primitive constants are UPPER_SNAKE_CASE; objects, arrays and functions stay camelCase.
 - Acronyms are words: `eventId`, `IcsExport`, not `eventID`, `ICSExport`.

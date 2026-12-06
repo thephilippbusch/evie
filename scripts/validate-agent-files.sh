@@ -6,8 +6,9 @@
 # Checks every "CI: yes" row of the Budgets table in
 # .agents/skills/authoring-skills/SKILL.md:
 #
-#   - each skill in .agents/skills/ passes `skills-ref validate` (frontmatter
-#     keys, name, description, compatibility) and its name is ASCII only
+#   - each skill in .agents/skills/ passes the Agent Skills spec rules in
+#     skill-spec.ts (frontmatter keys, name, description, compatibility) and
+#     its name is ASCII only
 #   - SKILL.md files are under 500 lines, AGENTS.md files under 200 lines and
 #     subagent files in .claude/agents/ under 100 lines
 #   - each subagent has a valid name that equals its file name, and a
@@ -17,15 +18,9 @@
 #     it, every AGENTS.md has one, and .claude/skills points to .agents/skills
 #
 # Files are those git tracks plus untracked files that aren't ignored.
-# Needs git, awk and uvx (uv is pinned in .prototools).
+# Needs git, awk and bun (pinned in .prototools).
 
 set -eu
-
-# skills-ref, the Agent Skills reference validator, runs from a pinned commit
-# of the agentskills repository. --exclude-newer pins its dependencies to the
-# versions published before that date, so every run resolves the same ones.
-skills_ref_commit='f130f348f502d9804278a617f86929846896d2e9'
-skills_ref_deps_date='2026-11-01T00:00:00Z'
 
 skills_dir='.agents/skills'
 agents_dir='.claude/agents'
@@ -156,30 +151,37 @@ markdown "^$skills_dir/.+\.md$" > "$tmp/skill-md"
 markdown "^$agents_dir/.+\.md$" > "$tmp/subagents"
 grep -E '(^|/)CLAUDE\.md$' "$tmp/files" > "$tmp/claude-md" || true
 
-# Skills: the spec validator, plus evie's stricter ASCII-only names.
-if ! command -v uvx > /dev/null 2>&1; then
-  printf 'uvx is not available. In the repository root, run: proto trust && proto install\n' >&2
+# Skills: the Agent Skills spec rules (skill-spec.ts), plus evie's stricter
+# ASCII-only names.
+if ! command -v bun > /dev/null 2>&1; then
+  printf 'bun is not available. In the repository root, run: proto trust && proto install\n' >&2
   exit 1
 fi
 
+set --
 for dir in "$skills_dir"/*/; do
-  [ -d "$dir" ] || continue
-  dir=${dir%/}
-  if output=$(uvx --quiet --exclude-newer "$skills_ref_deps_date" \
-    --from "git+https://github.com/agentskills/agentskills@$skills_ref_commit#subdirectory=skills-ref" \
-    skills-ref validate "$dir" 2>&1); then
+  if [ -d "$dir" ]; then set -- "$@" "${dir%/}"; fi
+done
+
+: > "$tmp/spec-errors"
+if [ $# -gt 0 ]; then
+  # Exits 1 when it finds a problem; a crash prints no problem lines.
+  status=0
+  bun "$(dirname "$0")/skill-spec.ts" "$@" > "$tmp/spec-errors" || status=$?
+  if [ "$status" -ne 0 ] && [ ! -s "$tmp/spec-errors" ]; then
+    error "$skills_dir" "skill-spec.ts could not run (see the output above)"
+  fi
+  while IFS="$(printf '\t')" read -r file message; do
+    error "$file" "$message"
+  done < "$tmp/spec-errors"
+fi
+
+for dir in "$@"; do
+  if ! grep -Fq "$dir/SKILL.md$(printf '\t')" "$tmp/spec-errors"; then
     name=$(frontmatter_field "$dir/SKILL.md" name)
     if ! printf '%s\n' "$name" | grep -Eq "$name_pattern"; then
       error "$dir/SKILL.md" "skill name '$name' may only use a-z, 0-9 and single hyphens"
     fi
-  elif printf '%s\n' "$output" | grep -q '^Validation failed for '; then
-    printf '%s\n' "$output" | sed -n 's/^  - //p' > "$tmp/skill-errors"
-    while IFS= read -r message; do
-      error "$dir/SKILL.md" "$message"
-    done < "$tmp/skill-errors"
-  else
-    printf '%s\n' "$output" >&2
-    error "$dir" "skills-ref could not run (see the output above)"
   fi
   if [ -f "$dir/SKILL.md" ]; then
     check_lines "$dir/SKILL.md" 500

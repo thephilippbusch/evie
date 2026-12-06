@@ -64,7 +64,11 @@ if ! printf '%s\n' "$header" | grep -Eq "^($types)(\([^()[:space:]]+\))?!?: [^[:
   fail 'the header does not match the format'
 fi
 
-if [ "${#header}" -gt "$max_header_length" ]; then
+# Count characters, not bytes: ${#header} counts bytes in dash and in a C
+# locale. Every UTF-8 character has exactly one byte that isn't a
+# continuation byte (0x80-0xBF), so count those.
+header_length=$(printf '%s' "$header" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')
+if [ "$header_length" -gt "$max_header_length" ]; then
   fail "the header is longer than $max_header_length characters"
 fi
 

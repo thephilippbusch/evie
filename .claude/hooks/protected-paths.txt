@@ -1,5 +1,5 @@
-# Paths agents must not edit by hand. Enforced by pre-tool-use.sh for the
-# Edit, Write, MultiEdit and NotebookEdit tools, and for Bash commands that
+# Paths agents must not edit by hand. Enforced by scripts/pre-tool-use.ts for
+# the Edit, Write, MultiEdit and NotebookEdit tools, and for Bash commands that
 # write to them (redirects, tee, sed -i, cp, mv, rm, ...).
 #
 # One rule per line: <glob> <reason shown to the agent>

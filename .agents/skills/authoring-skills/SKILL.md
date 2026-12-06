@@ -52,6 +52,11 @@ The source of truth for the CI validator, `scripts/validate-agent-files.sh`. Lin
 
 Details in [references/skills.md](references/skills.md#building-blocks-and-workflows).
 
+## Scripts
+
+- A skill's `scripts/` folder holds scripts the agent runs for that skill. They stay portable, since other agents use the skill too.
+- Every other repository script, such as a hook, a repo-wide check or a CI step that grows past a few lines, goes in the root `scripts/` folder: bash with common CLI tools such as `jq`, or TypeScript run by bun where the logic needs a real language, with `bun test` tests beside it. Never add another runtime, such as Python or uv. Call it from a moon task with the `moon-add-task` skill.
+
 ## Skills referencing each other
 
 Skills can't call each other. A skill names another one in backticks and tells the agent to use it: "Use the `verify` skill." A subagent can also preload skills with its `skills` field. Never link into another skill's files.
