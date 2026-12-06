@@ -49,7 +49,7 @@ jobs:
   # compose.yaml and docker-bake.hcl. They stay out of `moon ci`, so a local
   # verify doesn't need Docker. The `main` ruleset requires this check by name.
   images:
-    name: Docker images
+    name: Build images
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

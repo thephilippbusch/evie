@@ -1,7 +1,7 @@
 $schema: 'https://moonrepo.dev/schemas/v2/tasks.json'
 
 # Docker tasks of every app, as aliases for compose.yaml with the app's profile:
-# the app and the services it needs. The `Docker images` CI job asks moon which
+# the app and the services it needs. The `Build images` CI job asks moon which
 # `docker/build` tasks a change affects and passes those apps to buildx bake, so
 # the inputs and deps of `docker/build` decide which images a PR rebuilds.
 inheritedBy:
