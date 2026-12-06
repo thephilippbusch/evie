@@ -40,6 +40,44 @@
       }
     }
   },
+  "plugins": [
+    {
+      "path": "./biome/plugins/no-parent-imports.grit",
+      "includes": ["apps/frontend/src/**"]
+    },
+    {
+      "path": "./biome/plugins/domain-imports.grit",
+      "includes": ["apps/frontend/src/server/*/domain/**"]
+    },
+    {
+      "path": "./biome/plugins/application-imports.grit",
+      "includes": ["apps/frontend/src/server/*/application/**"]
+    },
+    {
+      "path": "./biome/plugins/kernel-imports.grit",
+      "includes": ["apps/frontend/src/server/kernel/**"]
+    },
+    {
+      "path": "./biome/plugins/platform-imports.grit",
+      "includes": ["apps/frontend/src/server/platform/**"]
+    },
+    {
+      "path": "./biome/plugins/server-imports.grit",
+      "includes": ["apps/frontend/src/server/**"]
+    },
+    {
+      "path": "./biome/plugins/ui-imports.grit",
+      "includes": [
+        "apps/frontend/src/**",
+        "!apps/frontend/src/server/**",
+        "!apps/frontend/src/routes/**"
+      ]
+    },
+    {
+      "path": "./biome/plugins/route-imports.grit",
+      "includes": ["apps/frontend/src/routes/**"]
+    }
+  ],
   "assist": {
     "enabled": true,
     "actions": {

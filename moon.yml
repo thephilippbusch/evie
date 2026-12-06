@@ -3,8 +3,7 @@ $schema: 'https://moonrepo.dev/schemas/v2/project.json'
 # The repository root as a project: hosts repo-wide tasks. Its tasks run from
 # the repository root and never hash the whole repo. The hook and formatting
 # tasks declare no inputs and are `run` tasks, so `moon check` and `moon ci`
-# skip them; `validate-agent-files` is a `test` task that always runs in CI,
-# and `check-architecture` one that runs when the backend or BFF code changes.
+# skip them; `validate-agent-files` is a `test` task that always runs in CI.
 # The scripts live in scripts/: bash, with TypeScript run by bun for complex
 # logic. lint, typecheck, check and test cover the TypeScript files and the
 # tests, which run the bash scripts too.
@@ -74,17 +73,6 @@ tasks:
       cache: false
       runInCI: 'always'
 
-  check-architecture:
-    description: 'Check the dependency rule of docs/architecture in the backend crates and the BFF.'
-    command: 'bun scripts/check-architecture.ts'
-    type: 'test'
-    inputs:
-      - 'apps/backend/crates/**/*'
-      - 'apps/backend/src/**/*.rs'
-      - 'apps/frontend/src/**/*'
-      - 'Cargo.toml'
-      - 'scripts/check-architecture.ts'
-
   lint:
     description: 'Lint the TypeScript in scripts/ with Biome, failing on warnings.'
     command: 'biome lint --error-on-warnings scripts'
@@ -92,16 +80,15 @@ tasks:
     inputs:
       - '@group(scripts)'
 
-  # Every static check: lint, typecheck and the architecture check as deps, then
-  # the formatting and the import order, as in .moon/tasks/typescript.yml.
+  # Every static check: lint and typecheck as deps, then the formatting and the
+  # import order, as in .moon/tasks/typescript.yml.
   check:
-    description: 'Run lint, typecheck and check-architecture, then check the formatting and the import order of scripts/ with Biome, without writing.'
+    description: 'Run lint and typecheck, then check the formatting and the import order of scripts/ with Biome, without writing.'
     command: 'biome check --linter-enabled=false scripts'
     type: 'test'
     deps:
       - '~:lint'
       - '~:typecheck'
-      - '~:check-architecture'
     inputs:
       - '@group(scripts)'
 

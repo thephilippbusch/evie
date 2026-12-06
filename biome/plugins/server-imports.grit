@@ -1,0 +1,21 @@
+// Server code never imports the UI. See docs/architecture/README.md.
+
+pattern import_source($source) {
+  or {
+    `import $_ from $source`,
+    `import $source`,
+    `import($source)`,
+    `export { $_ } from $source`,
+    `export type { $_ } from $source`,
+    `export * from $source`,
+    `export * as $_ from $source`
+  }
+}
+
+import_source($source) where {
+  $source <: r"['\"]~/(?:(?:components|layouts|routes|stores)/.*|app)['\"]",
+  register_diagnostic(
+    span = $source,
+    message = "Server code never imports the UI."
+  )
+}
