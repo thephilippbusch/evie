@@ -34,7 +34,33 @@ src/server/
 | `runtime.ts`                             | anything                                                                                                                                                                                                       |
 | UI (`src/routes/`, `src/components/`, …) | routes and stores: server functions in `adapters/functions/`; API routes also `adapters/http/` and `runtime.ts`; everyone: types only (`import type`) from `application/`, `kernel/` and `adapters/functions/` |
 
-`moon run root:check-architecture` checks this table. Contexts never import each other.
+`moon run frontend:lint` checks this table with the Biome plugins in `biome/plugins/`. They read the text of each import, which is why imports never use `../`. They can't tell a type import from a value import, so review checks the type-only rows. Contexts never import each other. Each BFF context has an override in the root `biome.json`, which you add along with the context:
+
+```json
+{
+  "includes": ["apps/frontend/src/server/<context>/**"],
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [{
+              "group": [
+                "~/server/*/**",
+                "!~/server/<context>/**",
+                "!~/server/kernel/**",
+                "!~/server/platform/**"
+              ],
+              "message": "Contexts talk only through ports; see docs/architecture/README.md."
+            }]
+          }
+        }
+      }
+    }
+  }
+}
+```
 
 ## Inbound port
 

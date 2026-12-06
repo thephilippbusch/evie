@@ -32,14 +32,15 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 
 **Layers and contexts** (`apps/backend`, `apps/frontend/src/server/`; see `docs/architecture/`)
 
-- Dependencies point inwards only: domain → nothing outer, application → domain, adapters → application. `moon run root:check-architecture` catches imports; check what it can't, such as a function that takes an adapter's type through a generic.
-- Code sits in its bounded context and layer. A new context, or an entity that moves, comes with its change to `docs/architecture/context-map.md`.
+- Dependencies point inwards only: domain → nothing outer, application → domain, adapters → application. Biome (`frontend:lint`) and cargo-deny (`backend:check-architecture`) catch imports and crate dependencies. Check what they can't see: a context crate's `domain` module that uses its `application`, a context's adapters in the backend app crate that use another context's adapters, a file in `src/server/` outside a layer folder, a component that imports a value rather than a type from `application/`, and a function that takes an adapter's type through a generic.
+- Code sits in its bounded context and layer. A new context, or an entity that moves, comes with its change to `docs/architecture/context-map.md`. A new BFF context comes with its override in the root `biome.json`.
 - Each use case sits behind an inbound port, with its command or query, result and errors next to the port. Driving adapters depend on the port, not on the implementation.
 - Each outside dependency of a use case is a driven port: storage, another context, a backend service, the clock. No use case calls SeaORM, Connect or `fetch` directly.
 - No domain entity, value object, protobuf message or persistence model (SeaORM `Model`) crosses a layer outwards. Commands, queries and results hold primitives and kernel types only; repository ports are the one place that takes and returns entities.
 - Errors belong to their layer: domain errors never wrap `sea_orm::DbErr` or `ConnectError`; adapters map those to port errors and log the details once; driving adapters map use case errors to `tonic::Status` or an HTTP status.
 - Contexts talk only through ports: no import of another context, no read of its tables. The shared kernel holds types, not logic.
 - The BFF composes backend calls and declares its own orchestration entities; it doesn't copy a backend entity or mirror a backend context one to one.
+- Each context keeps its words in its `CONTEXT.md`: a new domain word without a glossary entry, or a `CONTEXT.md` with anything beyond its 2–3 sentence description and the glossary, is a finding of severity `low`. A new context without a `CONTEXT.md` is `medium`.
 - Boundary signals from `docs/architecture/domain-boundaries.md` (a term with two meanings, a use case that changes two contexts at once, a chatty or cyclic port, a context that is too coarse or too sparse) are findings of severity `medium`, with the evidence.
 
 **Browser and backend**

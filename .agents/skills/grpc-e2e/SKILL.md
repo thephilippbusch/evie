@@ -32,9 +32,9 @@ Each step ends with its check passing. If a check fails, fix it before the next 
 1. **Proto.** Add or change the RPC in `libs/proto/definitions/evie/<area>/v<n>/<area>.proto`, then run `moon run proto:codegen`. Check: `moon run proto:check`.
 2. **Contexts.** Pick the backend context from `docs/architecture/context-map.md` and the BFF context by what the page needs, with the `clean-architecture` skill.
 3. **Table.** Only if the RPC stores new data: use the `seaorm-migration` skill.
-4. **Backend core.** In the context crate: the domain, the inbound port with its DTOs, the driven ports and the use case, with tests. Check: `moon run backend:check backend:test root:check-architecture`.
+4. **Backend core.** In the context crate: the domain, the inbound port with its DTOs, the driven ports and the use case, with tests. Check: `moon run backend:check backend:test`.
 5. **Backend adapters.** The gRPC handler on the inbound port, its error mappers, the repository on SeaORM, the wiring in `apps/backend/src/grpc.rs` and an integration test. Check: `moon run backend:check backend:test`.
-6. **BFF core and backend adapter.** The inbound port, the driven port to the backend, the use case layer and the Connect adapter, with the `effect-service` skill, and their tests. Check: `moon run frontend:check frontend:test root:check-architecture`.
+6. **BFF core and backend adapter.** The inbound port, the driven port to the backend, the use case layer and the Connect adapter, with the `effect-service` skill, and their tests. Check: `moon run frontend:check frontend:test`.
 7. **UI and API.** The server function, the HTTP adapter and its API route, and a page that renders the result. Use the `ui-component` skill for a component `@evie/ui` doesn't have yet. Check: `moon run frontend:check frontend:test frontend:build`, then the page and the API route in the running app, with the backend up and down.
 8. Use the `verify` skill at the whole-branch scope.
 

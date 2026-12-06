@@ -9,23 +9,24 @@ The backend starts without a database and never migrates. The [`domain-migration
 
 ## Structure
 
-| Path                  | Contents                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `src/main.rs`         | Startup and wiring only: config, logging, signals                                                                              |
-| `src/lib.rs`          | The crate's modules and public API, so integration tests can use it                                                            |
-| `src/config.rs`       | `Config`, read from the environment variables below                                                                            |
-| `src/telemetry.rs`    | Structured logging with `tracing`                                                                                              |
-| `src/db.rs`           | The SeaORM connection pool, which connects on first use                                                                        |
-| `src/health.rs`       | Pings the database and sets the health status                                                                                  |
-| `src/grpc.rs`         | The Tonic server, graceful shutdown, and the composition root that builds adapters, use cases and handlers                     |
-| `src/grpc/ping.rs`    | `PingApi`, the ping scaffold; #137 moves it into a `system` context                                                            |
-| `src/<context>/`      | The adapters of one bounded context: `grpc.rs` (driving), `persistence.rs` and adapters to other contexts (driven) (_planned_) |
-| `crates/core/`        | `backend-core`, the shared kernel: IDs, `Actor`, time (_planned_)                                                              |
-| `crates/<context>/`   | `backend-<context>`, one bounded context: its `domain` and `application` layers, free of infrastructure crates (_planned_)     |
-| `tests/health.rs`     | Health checks with a reachable and an unreachable database                                                                     |
-| `tests/ping.rs`       | The ping RPC returns the backend's version                                                                                     |
-| `tests/common/mod.rs` | Test helpers: a PostgreSQL container and a server on a free port                                                               |
-| `Cargo.toml`          | Crate manifest; version and edition come from the workspace                                                                    |
+| Path                  | Contents                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/main.rs`         | Startup and wiring only: config, logging, signals                                                                                                |
+| `src/lib.rs`          | The crate's modules and public API, so integration tests can use it                                                                              |
+| `src/config.rs`       | `Config`, read from the environment variables below                                                                                              |
+| `src/telemetry.rs`    | Structured logging with `tracing`                                                                                                                |
+| `src/db.rs`           | The SeaORM connection pool, which connects on first use                                                                                          |
+| `src/health.rs`       | Pings the database and sets the health status                                                                                                    |
+| `src/grpc.rs`         | The Tonic server, graceful shutdown, and the composition root that builds adapters, use cases and handlers                                       |
+| `src/grpc/ping.rs`    | `PingApi`, the ping scaffold; #137 moves it into a `system` context                                                                              |
+| `src/<context>/`      | The adapters of one bounded context: `grpc.rs` (driving), `persistence.rs` and adapters to other contexts (driven) (_planned_)                   |
+| `crates/core/`        | `backend-core`, the shared kernel: IDs, `Actor`, time (_planned_)                                                                                |
+| `crates/deny.toml`    | The cargo-deny bans for the crates in `crates/`: no infrastructure crate                                                                         |
+| `crates/<context>/`   | `backend-<context>`, one bounded context: its `CONTEXT.md`, and its `domain` and `application` layers, free of infrastructure crates (_planned_) |
+| `tests/health.rs`     | Health checks with a reachable and an unreachable database                                                                                       |
+| `tests/ping.rs`       | The ping RPC returns the backend's version                                                                                                       |
+| `tests/common/mod.rs` | Test helpers: a PostgreSQL container and a server on a free port                                                                                 |
+| `Cargo.toml`          | Crate manifest; version and edition come from the workspace                                                                                      |
 
 The workspace files live at the repository root: `Cargo.toml`, `Cargo.lock` and `rust-toolchain.toml`.
 The layers and contexts follow [`docs/architecture/`](../../docs/architecture/README.md): the context crates hold the domain and application layers, and this crate the adapters and the infrastructure.
@@ -43,19 +44,20 @@ The layers and contexts follow [`docs/architecture/`](../../docs/architecture/RE
 
 The tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared by every Rust crate, and `docker/build` and `docker/up` from [`.moon/tasks/docker.yml`](../../.moon/tasks/docker.yml), shared by every app.
 
-| Command                         | What it does                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------- |
-| `moon run backend:build`        | Compile the crate                                                                 |
-| `moon run backend:lint`         | Lint with clippy                                                                  |
-| `moon run backend:check`        | Run `lint` (clippy also checks the types), then check the formatting with rustfmt |
-| `moon run backend:test`         | Run the unit and integration tests; Docker must run for the PostgreSQL container  |
-| `moon run backend:format`       | Format the crate with rustfmt                                                     |
-| `moon run backend:docker/build` | Build the `backend` and `migrate` Docker images                                   |
-| `moon run backend:docker/up`    | Start PostgreSQL, Mailpit, the migrations and the backend in Docker               |
+| Command                               | What it does                                                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `moon run backend:build`              | Compile the crate                                                                                          |
+| `moon run backend:lint`               | Lint with clippy                                                                                           |
+| `moon run backend:check`              | Run `lint` (clippy also checks the types) and `check-architecture`, then check the formatting with rustfmt |
+| `moon run backend:check-architecture` | Check the crates in `crates/` with cargo-deny: no infrastructure crate, no other context                   |
+| `moon run backend:test`               | Run the unit and integration tests; Docker must run for the PostgreSQL container                           |
+| `moon run backend:format`             | Format the crate with rustfmt                                                                              |
+| `moon run backend:docker/build`       | Build the `backend` and `migrate` Docker images                                                            |
+| `moon run backend:docker/up`          | Start PostgreSQL, Mailpit, the migrations and the backend in Docker                                        |
 
 ## Local rules
 
-- Put code in its bounded context and layer with the `clean-architecture` skill; `moon run root:check-architecture` checks the crates' dependencies. Follow the `rust-conventions` skill for style.
+- Put code in its bounded context and layer with the `clean-architecture` skill; `moon run backend:check-architecture` checks the crates' dependencies with cargo-deny; it is part of `backend:check`. Follow the `rust-conventions` skill for style.
 - Add or change an RPC end to end with the `grpc-e2e` skill.
 - Run the backend locally with `cargo run` in `apps/backend/`, with `DATABASE_URL` set. Apply the migrations first with `moon run domain-migrations:migrate`.
 - Or run it in Docker with `moon run backend:docker/up`, or the whole stack with `docker compose --profile '*' up` at the repository root. The `migrate` service applies the migrations, then the backend starts on the stack's network only, with no host port.

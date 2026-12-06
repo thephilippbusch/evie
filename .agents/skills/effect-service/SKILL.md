@@ -47,7 +47,7 @@ The ping scaffold still uses the earlier `services/`, `functions/`, `api/` and `
 7. Provide the live layers in `src/server/runtime.ts` ([references/runtime.md](references/runtime.md)).
 8. Write the tests with test layers ([references/testing.md](references/testing.md)).
 9. Document each new environment variable under Configuration in `apps/frontend/AGENTS.md`, in the table format `apps/backend/AGENTS.md` uses.
-10. Check with `moon run frontend:check frontend:test root:check-architecture`. Use the `moon-run` skill.
+10. Check with `moon run frontend:check frontend:test`. Use the `moon-run` skill.
 
 ## Example
 
@@ -102,4 +102,4 @@ A missing or invalid variable fails the layer, and with it the server function, 
 
 ## Output
 
-The ports, layers and adapters with their tests, their wiring in `src/server/runtime.ts` and any server function or API route, with `moon run frontend:check frontend:test root:check-architecture` passing.
+The ports, layers and adapters with their tests, their wiring in `src/server/runtime.ts` and any server function or API route, with `moon run frontend:check frontend:test` passing.

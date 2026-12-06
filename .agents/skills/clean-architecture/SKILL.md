@@ -13,13 +13,14 @@ The backend and the BFF follow a clean, hexagonal architecture: bounded contexts
 | `docs/architecture/glossary.md`                            | use or meet an architecture term                                       |
 | `docs/architecture/context-map.md`                         | pick the bounded context for a feature                                 |
 | `docs/architecture/domain-boundaries.md`                   | add, split or merge a context, or a boundary feels wrong               |
+| `<context>/CONTEXT.md`, `docs/templates/context.md`        | use or add a domain word, or create a context                          |
 | [references/rust.md](references/rust.md)                   | write backend code: context crates, domain, ports as traits, use cases |
 | [references/rust-adapters.md](references/rust-adapters.md) | write backend adapters, wire them, or map errors to `tonic::Status`    |
 | [references/effect.md](references/effect.md)               | write BFF code: ports as `Context.Service`, use case layers, adapters  |
 
 ## Steps for a feature
 
-1. **Context.** Find the bounded context in `docs/architecture/context-map.md`. If none fits, or the feature changes a boundary, update the map in the same change, with `docs/architecture/domain-boundaries.md`. In the BFF, pick the context by what the client needs.
+1. **Context.** Find the bounded context in `docs/architecture/context-map.md`. If none fits, or the feature changes a boundary, update the map in the same change, with `docs/architecture/domain-boundaries.md`. In the BFF, pick the context by what the client needs. A new context gets a `CONTEXT.md` from `docs/templates/context.md`, and a new BFF context its override in the root `biome.json` ([references/effect.md](references/effect.md)). Add each new domain word to the context's `CONTEXT.md` glossary.
 2. **Domain.** Model the entities, value objects and rules, with their domain errors. Test the rules with unit tests. In the BFF, add a domain only for orchestration rules.
 3. **Inbound port.** Per use case: the command or query, the result and the use case's errors, next to the port trait or service that names it, such as `CreateEventUseCase`.
 4. **Driven ports.** Declare each thing the use case needs: a repository, another context, a backend service, the clock. Give each its port errors, which name no technology.
@@ -27,7 +28,7 @@ The backend and the BFF follow a clean, hexagonal architecture: bounded contexts
 6. **Driven adapters.** Implement each driven port on its technology, mapping technology types and errors to the port's. Test them against the real technology.
 7. **Driving adapters.** Map the transport DTO to the command, call the inbound port and map the result or error back. Test them with a stub inbound port.
 8. **Wiring.** Build the adapters and use cases in the composition root: `serve` in `apps/backend/src/grpc.rs`, or `apps/frontend/src/server/runtime.ts`.
-9. **Check.** Run `moon run root:check-architecture`, then the project checks with the `verify` skill.
+9. **Check.** Run the project checks with the `verify` skill: `frontend:lint` checks the BFF's imports with Biome, and `backend:check-architecture` the crates' dependencies with cargo-deny.
 
 The `grpc-e2e` skill walks one RPC through these steps from proto to page. The `effect-service` and `rust-conventions` skills cover the code style.
 
@@ -44,7 +45,8 @@ The `grpc-e2e` skill walks one RPC through these steps from proto to page. The `
 ## Checklist
 
 - [ ] The context comes from the context map, or the map changes in this PR.
-- [ ] No import points outwards or into another context; `moon run root:check-architecture` passes.
+- [ ] No import points outwards or into another context; `moon run frontend:lint` and `moon run backend:check-architecture` pass.
+- [ ] Each new domain word is in the context's `CONTEXT.md` glossary, and the file holds only its description and glossary.
 - [ ] Each use case has an inbound port with its command or query, result and errors.
 - [ ] Each outside dependency of a use case is a driven port.
 - [ ] No domain entity, protobuf message or persistence model crosses a layer outwards.
@@ -53,4 +55,4 @@ The `grpc-e2e` skill walks one RPC through these steps from proto to page. The `
 
 ## Output
 
-The feature's code in its context and layers, wired in the composition root, with `moon run root:check-architecture` and the project checks passing, and the context map updated if a boundary changed.
+The feature's code in its context and layers, wired in the composition root, with the project checks passing, and the context map and `CONTEXT.md` updated if a boundary or a word changed.

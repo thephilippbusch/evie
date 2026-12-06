@@ -14,11 +14,12 @@ Work is tracked in [GitHub milestones](https://github.com/thephilippbusch/evie/m
 | `tools/`             | Development tools for apps and libraries, such as code generators; never deployed or used in production: [`proto-codegen`](tools/proto-codegen/AGENTS.md) (generates the code in `libs/proto`)                                                                                                          |
 | `docs/adr/`          | Architecture Decision Records: the reasons behind the rules below                                                                                                                                                                                                                                       |
 | `docs/architecture/` | The [architecture](docs/architecture/README.md): layers, glossary, domain boundaries and the context map                                                                                                                                                                                                |
-| `docs/templates/`    | GitHub [issue](docs/templates/github-issue.md) and [milestone](docs/templates/github-milestone.md) templates                                                                                                                                                                                            |
+| `docs/templates/`    | GitHub [issue](docs/templates/github-issue.md) and [milestone](docs/templates/github-milestone.md) templates, and the [`CONTEXT.md`](docs/templates/context.md) of a bounded context                                                                                                                    |
 | `.agents/skills/`    | Agent Skills shared by every agent; `.claude/skills` is a symlink to it                                                                                                                                                                                                                                 |
 | `.claude/agents/`    | Claude Code subagents                                                                                                                                                                                                                                                                                   |
 | `.moon/`             | moon workspace config, and the `app` and `library` templates for new projects in `.moon/templates/`. The root [`moon.yml`](moon.yml) is the `root` project, for repo-wide tasks                                                                                                                         |
 | `scripts/`           | Scripts run by `root` tasks and hooks, such as the commit hooks and the Claude Code guardrails: bash, with TypeScript run by bun for complex logic                                                                                                                                                      |
+| `biome/`             | GritQL plugins for Biome, registered in the root `biome.json`, that check the BFF's imports against the [architecture](docs/architecture/README.md#enforcement)                                                                                                                                         |
 | `Dockerfile`         | Every app image, one target each, built from a moon scaffold; `compose.yaml` runs them as the local stack, `docker-bake.hcl` groups them per app and adds the CI layer cache                                                                                                                            |
 
 Every moon project has its own `AGENTS.md` (with a `CLAUDE.md` symlink) covering its purpose, structure, commands and local rules.
@@ -43,7 +44,7 @@ moon run <project>:<task>         # one task in one project, e.g. moon run backe
 moon run :<task>                  # a task in every project that has it, e.g. moon run :lint
 moon check --all                  # build, lint, type-check and test every project
 moon ci                           # the affected tasks, as CI runs them
-moon run root:check-architecture  # imports against the layers of docs/architecture
+moon run backend:check-architecture  # crate dependencies against docs/architecture (BFF imports: Biome, in lint)
 docker compose --profile '*' up   # local stack: PostgreSQL, Mailpit, backend, frontend
 ```
 
