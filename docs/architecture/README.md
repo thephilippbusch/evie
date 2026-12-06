@@ -118,7 +118,7 @@ apps/frontend/src/server/
 ```
 
 - `domain/` exists only when the context has orchestration rules. A use case that only composes backend calls needs no domain.
-- The frontend UI is exempt from the layers, and reaches the BFF only through driving adapters. Pages call the server functions in `adapters/functions/`. API routes under `src/routes/api/v1/` run an `adapters/http/` effect with `appRuntime`. Components import only types from `application/` and `kernel/`, with `import type`.
+- The frontend UI is exempt from the layers, and reaches the BFF only through driving adapters. Pages call the server functions in `adapters/functions/`. API routes under `src/routes/api/v1/` run an `adapters/http/` effect with `appRuntime`. Components import only types, with `import type`: results from `application/`, kernel types, or a server function's response from `adapters/functions/`.
 - The ping scaffold predates this layout; #137 moves it.
 
 ## Data flow

@@ -7,18 +7,19 @@ Work is tracked in [GitHub milestones](https://github.com/thephilippbusch/evie/m
 
 ## Repo map
 
-| Path              | Contents                                                                                                                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/`           | Deployable apps, one Docker image each: [`frontend`](apps/frontend/AGENTS.md) (SolidStart + BFF), [`backend`](apps/backend/AGENTS.md) (Rust gRPC)                                                                                                                                                       |
-| `libs/`           | Libraries for apps, never deployed: [`domain-migrations`](libs/domain-migrations/AGENTS.md) (SeaORM migrations), [`proto`](libs/proto/AGENTS.md) (protobuf definitions and generated code), [`ui`](libs/ui/AGENTS.md) (components on Kobalte and design tokens); shared crates and packages (_planned_) |
-| `tools/`          | Development tools for apps and libraries, such as code generators; never deployed or used in production: [`proto-codegen`](tools/proto-codegen/AGENTS.md) (generates the code in `libs/proto`)                                                                                                          |
-| `docs/adr/`       | Architecture Decision Records: the reasons behind the rules below (_planned_)                                                                                                                                                                                                                           |
-| `docs/templates/` | GitHub [issue](docs/templates/github-issue.md) and [milestone](docs/templates/github-milestone.md) templates                                                                                                                                                                                            |
-| `.agents/skills/` | Agent Skills shared by every agent; `.claude/skills` is a symlink to it                                                                                                                                                                                                                                 |
-| `.claude/agents/` | Claude Code subagents                                                                                                                                                                                                                                                                                   |
-| `.moon/`          | moon workspace config, and the `app` and `library` templates for new projects in `.moon/templates/`. The root [`moon.yml`](moon.yml) is the `root` project, for repo-wide tasks                                                                                                                         |
-| `scripts/`        | Scripts run by `root` tasks and hooks, such as the commit hooks and the Claude Code guardrails: bash, with TypeScript run by bun for complex logic                                                                                                                                                      |
-| `Dockerfile`      | Every app image, one target each, built from a moon scaffold; `compose.yaml` runs them as the local stack, `docker-bake.hcl` groups them per app and adds the CI layer cache                                                                                                                            |
+| Path                 | Contents                                                                                                                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/`              | Deployable apps, one Docker image each: [`frontend`](apps/frontend/AGENTS.md) (SolidStart + BFF), [`backend`](apps/backend/AGENTS.md) (Rust gRPC)                                                                                                                                                       |
+| `libs/`              | Libraries for apps, never deployed: [`domain-migrations`](libs/domain-migrations/AGENTS.md) (SeaORM migrations), [`proto`](libs/proto/AGENTS.md) (protobuf definitions and generated code), [`ui`](libs/ui/AGENTS.md) (components on Kobalte and design tokens); shared crates and packages (_planned_) |
+| `tools/`             | Development tools for apps and libraries, such as code generators; never deployed or used in production: [`proto-codegen`](tools/proto-codegen/AGENTS.md) (generates the code in `libs/proto`)                                                                                                          |
+| `docs/adr/`          | Architecture Decision Records: the reasons behind the rules below                                                                                                                                                                                                                                       |
+| `docs/architecture/` | The [architecture](docs/architecture/README.md): layers, glossary, domain boundaries and the context map                                                                                                                                                                                                |
+| `docs/templates/`    | GitHub [issue](docs/templates/github-issue.md) and [milestone](docs/templates/github-milestone.md) templates                                                                                                                                                                                            |
+| `.agents/skills/`    | Agent Skills shared by every agent; `.claude/skills` is a symlink to it                                                                                                                                                                                                                                 |
+| `.claude/agents/`    | Claude Code subagents                                                                                                                                                                                                                                                                                   |
+| `.moon/`             | moon workspace config, and the `app` and `library` templates for new projects in `.moon/templates/`. The root [`moon.yml`](moon.yml) is the `root` project, for repo-wide tasks                                                                                                                         |
+| `scripts/`           | Scripts run by `root` tasks and hooks, such as the commit hooks and the Claude Code guardrails: bash, with TypeScript run by bun for complex logic                                                                                                                                                      |
+| `Dockerfile`         | Every app image, one target each, built from a moon scaffold; `compose.yaml` runs them as the local stack, `docker-bake.hcl` groups them per app and adds the CI layer cache                                                                                                                            |
 
 Every moon project has its own `AGENTS.md` (with a `CLAUDE.md` symlink) covering its purpose, structure, commands and local rules.
 Read it before you change that project. Where it differs from this file, the project file wins.
@@ -42,6 +43,7 @@ moon run <project>:<task>         # one task in one project, e.g. moon run backe
 moon run :<task>                  # a task in every project that has it, e.g. moon run :lint
 moon check --all                  # build, lint, type-check and test every project
 moon ci                           # the affected tasks, as CI runs them
+moon run root:check-architecture  # imports against the layers of docs/architecture
 docker compose --profile '*' up   # local stack: PostgreSQL, Mailpit, backend, frontend
 ```
 
@@ -64,6 +66,7 @@ Non-negotiable. Each rule will link to its ADR once it exists.
 - The browser never talks gRPC; SolidStart server functions call the backend.
 - SeaORM owns the domain schema, Drizzle owns the `auth` schema. No foreign keys between them; the domain stores the BetterAuth user ID as an opaque value.
 - `drizzle-kit push` runs in local dev only. Everywhere else, generate and review migrations and apply them with `moon run :migrate`.
+- The backend and the BFF follow a clean, hexagonal architecture: bounded contexts first, then domain, application, adapters and infrastructure, with dependencies pointing inwards only, every use case behind an inbound port and DTOs at every boundary. The frontend UI is exempt. See [ADR 0001](docs/adr/0001-clean-architecture.md) and [`docs/architecture/`](docs/architecture/README.md).
 - Frontend server and shared code is idiomatic Effect 4: `Context.Service` + `Layer`, `Config`, `Schema`, `Data.TaggedError`.
 - Never hand-edit generated code (protobuf output, the BetterAuth Drizzle schema). Change the source and run `codegen`.
 - Never edit `CHANGELOG.md` or the release manifest; release-please owns them.
@@ -78,15 +81,15 @@ Non-negotiable. Each rule will link to its ADR once it exists.
 
 ## Workflow
 
-| Step         | What to do                                                  | Skill                                                                                                          |
-| ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 1. Plan      | Read the issue and its milestone; plan by kind of work      | `plan`                                                                                                         |
-| 2. Branch    | Branch off `main`                                           | `branch`                                                                                                       |
-| 3. Implement | Follow the project's `AGENTS.md` and the conventions skills | `rust-conventions`, `typescript-conventions`, `grpc-e2e`, `seaorm-migration`, `effect-service`, `ui-component` |
-| 4. Verify    | Format, lint and test the affected projects                 | `verify`                                                                                                       |
-| 5. Commit    | Small commits with Conventional Commit messages             | `commit`, `conventional-commits`                                                                               |
-| 6. PR        | Conventional Commit title, link the issue                   | `pull-request`                                                                                                 |
-| 7. Review    | Run the focus reviewers and address the findings            | `review`                                                                                                       |
+| Step         | What to do                                                  | Skill                                                                                                                                |
+| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Plan      | Read the issue and its milestone; plan by kind of work      | `plan`                                                                                                                               |
+| 2. Branch    | Branch off `main`                                           | `branch`                                                                                                                             |
+| 3. Implement | Follow the project's `AGENTS.md` and the conventions skills | `clean-architecture`, `rust-conventions`, `typescript-conventions`, `grpc-e2e`, `seaorm-migration`, `effect-service`, `ui-component` |
+| 4. Verify    | Format, lint and test the affected projects                 | `verify`                                                                                                                             |
+| 5. Commit    | Small commits with Conventional Commit messages             | `commit`, `conventional-commits`                                                                                                     |
+| 6. PR        | Conventional Commit title, link the issue                   | `pull-request`                                                                                                                       |
+| 7. Review    | Run the focus reviewers and address the findings            | `review`                                                                                                                             |
 
 `ship-changes` chains steps 4–6. `check-milestone` shows what is still missing in a milestone.
 
@@ -101,7 +104,7 @@ _Building blocks_ do one task and are reused by other skills; _workflows_ chain 
 - **moon:** [`moon-query`](.agents/skills/moon-query/SKILL.md), [`moon-run`](.agents/skills/moon-run/SKILL.md), [`moon-new-library`](.agents/skills/moon-new-library/SKILL.md), [`moon-new-app`](.agents/skills/moon-new-app/SKILL.md), [`moon-add-task`](.agents/skills/moon-add-task/SKILL.md)
 - **Quality:** [`verify`](.agents/skills/verify/SKILL.md), [`writing-style`](.agents/skills/writing-style/SKILL.md), [`rust-conventions`](.agents/skills/rust-conventions/SKILL.md), [`typescript-conventions`](.agents/skills/typescript-conventions/SKILL.md)
 - **Planning:** [`plan`](.agents/skills/plan/SKILL.md)
-- **Stack:** [`seaorm-migration`](.agents/skills/seaorm-migration/SKILL.md), [`effect-service`](.agents/skills/effect-service/SKILL.md), [`ui-component`](.agents/skills/ui-component/SKILL.md) · workflow [`grpc-e2e`](.agents/skills/grpc-e2e/SKILL.md)
+- **Stack:** [`clean-architecture`](.agents/skills/clean-architecture/SKILL.md), [`seaorm-migration`](.agents/skills/seaorm-migration/SKILL.md), [`effect-service`](.agents/skills/effect-service/SKILL.md), [`ui-component`](.agents/skills/ui-component/SKILL.md) · workflow [`grpc-e2e`](.agents/skills/grpc-e2e/SKILL.md)
 - **Investigation:** [`debug`](.agents/skills/debug/SKILL.md), [`benchmark`](.agents/skills/benchmark/SKILL.md)
 - **Review:** [`review-security`](.agents/skills/review-security/SKILL.md), [`review-architecture`](.agents/skills/review-architecture/SKILL.md), [`review-code-quality`](.agents/skills/review-code-quality/SKILL.md), [`review-tests`](.agents/skills/review-tests/SKILL.md), [`review-project-rules`](.agents/skills/review-project-rules/SKILL.md) · workflow [`review`](.agents/skills/review/SKILL.md)
 - **Meta:** [`authoring-skills`](.agents/skills/authoring-skills/SKILL.md)
