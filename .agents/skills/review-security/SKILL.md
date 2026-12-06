@@ -71,7 +71,7 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 
 **gRPC boundary**
 
-- No gRPC client is imported in code that runs in the browser; only server functions call the backend.
+- No gRPC client is imported in code that runs in the browser; only code in `src/server/`, run by server functions and API routes, calls the backend.
 - The backend's gRPC port isn't exposed outside the internal network in Docker Compose, Dockerfiles or deployment files.
 
 ## Severity

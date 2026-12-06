@@ -1,7 +1,7 @@
 import "@evie/ui/styles.css";
 import { Router } from "@solidjs/router";
 import { FileRoutes } from "@solidjs/start/router";
-import { AppShell } from "~/shell/app-shell";
+import { AppShell } from "~/layouts/AppShell";
 
 const App = () => (
   <Router root={AppShell}>

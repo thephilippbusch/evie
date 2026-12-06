@@ -2,13 +2,17 @@
 
 ## Files and folders
 
-kebab-case, components included. Tests add `.test` before the extension.
+camelCase. A component file is PascalCase, named like the component it exports. Tests add `.test` before the extension. Biome's `useFilenamingConvention` checks the case.
 
 ```text
-booking-form.tsx        not BookingForm.tsx
-free-places.ts          not freePlaces.ts
-free-places.test.ts     not free-places.spec.ts
+BookingForm.tsx         not booking-form.tsx or bookingForm.tsx
+freePlaces.ts           not free-places.ts
+freePlaces.test.ts      not freePlaces.spec.ts
+bookingFormTexts.ts     texts of a component are not a component
+server/services/        folders are camelCase too
 ```
+
+Route files in `src/routes/` are the exception: they name URL segments, so they are kebab-case (`my-events.tsx`, `[eventId].tsx`, `api/v1/ping.ts`). So are files whose names a framework fixes, such as `entry-server.tsx`.
 
 ## Identifiers
 
