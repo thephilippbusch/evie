@@ -4,21 +4,26 @@ $schema: 'https://moonrepo.dev/schemas/v2/project.json'
 # the repository root and never hash the whole repo. The hook and formatting
 # tasks declare no inputs and are `run` tasks, so `moon check` and `moon ci`
 # skip them; `validate-agent-files` is a `test` task that always runs in CI.
-# The hook and check tasks run evie-dev (tools/evie-dev) through its launcher,
-# which builds the binary when it is missing or out of date.
+# The scripts live in scripts/: bash, with TypeScript run by bun for complex
+# logic. lint, typecheck, check and test cover the TypeScript files and the
+# tests, which run the bash scripts too.
 layer: 'tool'
 project:
   title: 'root'
   description: 'Repo-wide tasks, such as the commit hooks and formatting.'
 
-# The hook and check tasks run evie-dev, so a change to it affects them.
-dependsOn:
-  - 'evie-dev'
-
 # Don't inherit the tasks meant for apps and libs.
 workspace:
   inheritedTasks:
     include: []
+
+fileGroups:
+  scripts:
+    - 'scripts/**/*'
+    - 'package.json'
+    - 'bun.lock'
+    - 'biome.json'
+    - 'tsconfig.base.json'
 
 tasks:
   format:
@@ -32,7 +37,7 @@ tasks:
 
   format-staged:
     description: 'Format the staged files and stage the result. Run by the pre-commit hook.'
-    command: 'sh tools/evie-dev/bin/evie-dev format-staged'
+    command: 'sh scripts/format-staged.sh'
     type: 'run'
     inputs: []
     options:
@@ -42,7 +47,7 @@ tasks:
 
   lint-commit-msg:
     description: 'Check that a commit message is a Conventional Commit. Run by the commit-msg hook.'
-    command: 'sh tools/evie-dev/bin/evie-dev commit-msg'
+    command: 'sh scripts/lint-commit-msg.sh'
     type: 'run'
     inputs: []
     options:
@@ -52,19 +57,54 @@ tasks:
 
   validate-agent-files:
     description: 'Validate skills, subagents and AGENTS.md files against the authoring-skills budgets.'
-    command: 'sh tools/evie-dev/bin/evie-dev validate-agent-files'
+    command: 'sh scripts/validate-agent-files.sh'
     type: 'test'
     inputs:
       - '.agents/**/*'
       - '.claude/agents/**/*'
       - '**/AGENTS.md'
       - '**/CLAUDE.md'
-      - 'tools/evie-dev/bin/evie-dev'
-      - 'tools/evie-dev/src/**/*'
-      - 'tools/evie-dev/Cargo.toml'
+      - 'scripts/validate-agent-files.sh'
+      - 'scripts/skill-spec.ts'
     options:
       # Links may point to any file in the repo, which the inputs can't list
       # without hashing the whole repo. So the task never reuses a cached
       # result, and `moon ci` runs it even when no input changed.
       cache: false
       runInCI: 'always'
+
+  lint:
+    description: 'Lint the TypeScript in scripts/ with Biome, failing on warnings.'
+    command: 'biome lint --error-on-warnings scripts'
+    type: 'test'
+    inputs:
+      - '@group(scripts)'
+
+  # Every static check: lint and typecheck as deps, then the formatting and the
+  # import order, as in .moon/tasks/typescript.yml.
+  check:
+    description: 'Run lint and typecheck, then check the formatting and the import order of scripts/ with Biome, without writing.'
+    command: 'biome check --linter-enabled=false scripts'
+    type: 'test'
+    deps:
+      - '~:lint'
+      - '~:typecheck'
+    inputs:
+      - '@group(scripts)'
+
+  typecheck:
+    description: 'Check the types of the TypeScript in scripts/ with the TypeScript compiler.'
+    command: 'tsc --noEmit -p scripts'
+    type: 'test'
+    inputs:
+      - '@group(scripts)'
+
+  test:
+    description: 'Test the scripts in scripts/ with bun.'
+    command: 'bun test scripts'
+    type: 'test'
+    inputs:
+      - '@group(scripts)'
+      # The hook and format tests read these.
+      - '.claude/hooks/protected-paths.txt'
+      - '.prototools'
