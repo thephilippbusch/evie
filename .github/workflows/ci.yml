@@ -45,92 +45,59 @@ jobs:
         shell: bash
         run: moon query changed-files --remote | jq -r '.files[]' | dprint check --stdin-files --allow-no-files --list-different
 
-  # Image builds stay out of `moon ci`, so a local verify doesn't need Docker.
-  # This job picks the Dockerfile targets the change can break.
-  images-affected:
-    name: Affected Docker images
+  # Builds the images of the apps a change can break with buildx bake, from
+  # compose.yaml and docker-bake.hcl. They stay out of `moon ci`, so a local
+  # verify doesn't need Docker. The `main` ruleset requires this check by name.
+  images:
+    name: Docker images
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      targets: ${{ steps.targets.outputs.targets }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # The layer cache lives in GHCR; only pushes to main write it.
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # moon compares against the base branch to find affected projects.
+          # moon compares against the base branch to find affected tasks.
           fetch-depth: 0
           persist-credentials: false
-      # Only moon is needed, at the version pinned in .prototools.
-      - id: moon-version
-        run: |
-          version=$(sed -n 's/^moon = "\(.*\)"$/\1/p' .prototools)
-          if [ -z "$version" ]; then
-            echo '::error file=.prototools::No line of the form moon = "<version>" found.'
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # Only moon is needed, so proto installs nothing. Without a version,
+      # setup-toolchain installs the latest moon.
       - uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
         with:
           auto-install: false
-          moon-version: ${{ steps.moon-version.outputs.version }}
           cache: false
-      # An app's image needs a build when the app or a project it depends on
-      # changes, and every image does when a shared build input changes or on
-      # a push to main. Keep the mapping in step with the Dockerfile targets.
-      - id: targets
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The apps whose `docker/build` task the change affects
+      # (.moon/tasks/docker.yml), or every app on a push to main.
+      - id: affected
         # bash with pipefail, so a failing moon query fails the step.
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          projects='[]'
-          changed='{"files":[]}'
-          if [ "$EVENT" != push ]; then
-            projects=$(moon query projects --affected remote --downstream deep | jq -c '[.projects[].id]')
-            changed=$(moon query changed-files --remote)
-          fi
-          jq -rn --arg event "$EVENT" --argjson projects "$projects" --argjson changed "$changed" '
-            ($event == "push" or any($changed.files[]; test("^(Dockerfile|\\.dockerignore|Cargo\\.(toml|lock)|bun\\.lock|package\\.json|\\.prototools|rust-toolchain\\.toml|tsconfig\\.base\\.json)$|^\\.moon/"))) as $shared
-            | [if $shared or ($projects | index("frontend")) then "frontend" else empty end,
-               if $shared or ($projects | index("backend")) then "backend", "migrate" else empty end]
-            | "targets=\(tojson)"' | tee -a "$GITHUB_OUTPUT"
-
-  image:
-    name: Docker image ${{ matrix.target }}
-    needs: images-affected
-    if: needs.images-affected.outputs.targets != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(needs.images-affected.outputs.targets) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          affected=(--affected remote --downstream deep)
+          if [ "$EVENT" = push ]; then affected=(); fi
+          moon query tasks "${affected[@]}" \
+            | jq -r '"apps=\([.tasks[][] | select(.id == "docker/build") | .target | split(":")[0]] | join(","))"' \
+            | tee -a "$GITHUB_OUTPUT"
+      # docker-bake.hcl makes each app a bake target and adds the layer cache.
+      # The images build in parallel in one builder, sharing their build stages.
+      # PRs read the cache; only pushes to main write it, so a PR can't change
+      # what main builds from. `source: .` builds the checked-out files.
+      - if: steps.affected.outputs.apps != ''
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # The gha cache needs no token permission. mode=max also caches the
-      # build stages, which take most of the time.
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          target: ${{ matrix.target }}
+          source: .
+          files: compose.yaml,docker-bake.hcl
+          targets: ${{ steps.affected.outputs.apps }}
+          vars: |
+            CACHE=ghcr.io/${{ github.repository }}
+            CACHE_WRITE=${{ github.event_name == 'push' }}
           push: false
-          cache-from: type=gha,scope=${{ matrix.target }}
-          cache-to: type=gha,scope=${{ matrix.target }},mode=max
-
-  # The `main` ruleset requires this check by name. It reports one result for
-  # every run, also when no image needs a build and the matrix is skipped.
-  images:
-    name: Docker images
-    needs: [images-affected, image]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - env:
-          AFFECTED: ${{ needs.images-affected.result }}
-          IMAGE: ${{ needs.image.result }}
-        run: |
-          echo "Affected Docker images: $AFFECTED, Docker image builds: $IMAGE"
-          [ "$AFFECTED" = success ] && { [ "$IMAGE" = success ] || [ "$IMAGE" = skipped ]; }
