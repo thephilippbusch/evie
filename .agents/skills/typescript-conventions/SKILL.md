@@ -17,7 +17,7 @@ Stack-specific patterns belong to their own skills: Effect services, layers, `Co
 
 ## Structure
 
-- An app's `src/` splits by role first, then by feature: `server/` for all logic, the UI by Solid concept (`components/`, `layouts/`, `stores/`, `contexts/`, `primitives/`), and `routes/` for routing. Inside each, one folder per feature: `server/services/events/`, `components/events/`.
+- An app's `src/` splits by role first: `server/` for all logic, the UI by Solid concept (`components/`, `layouts/`, `stores/`, `contexts/`, `primitives/`), and `routes/` for routing. `server/` splits by bounded context, then layer, as the `clean-architecture` skill lays out: `server/events/application/`. The UI folders split by feature: `components/events/`.
 - The UI holds as little logic as possible. Routes stay thin: they load data from server functions and pass it to components as props. Components and layouts import from `server/` only with `import type`.
 - Pure helpers that server and UI both use and that belong to no feature go in `src/lib/`.
 - One concept per module: a file exports one main thing plus its own types. A second concept gets its own file.
@@ -29,7 +29,7 @@ Stack-specific patterns belong to their own skills: Effect services, layers, `Co
 
 ## Naming
 
-- Files and folders are camelCase: `freePlaces.ts`, `server/services/`. Component files are PascalCase, like the component: `BookingForm.tsx`. Route files are kebab-case, because they name URLs: `routes/my-events.tsx`. So are repository scripts in `scripts/`, named like their bash script or task. Biome checks it.
+- Files and folders are camelCase: `freePlaces.ts`, `server/eventPage/`. Component files are PascalCase, like the component: `BookingForm.tsx`. Route files are kebab-case, because they name URLs: `routes/my-events.tsx`. So are repository scripts in `scripts/`, named like their bash script or task. Biome checks it.
 - Types and components are PascalCase; functions, variables and parameters camelCase.
 - Module-level primitive constants are UPPER_SNAKE_CASE; objects, arrays and functions stay camelCase.
 - Acronyms are words: `eventId`, `IcsExport`, not `eventID`, `ICSExport`.

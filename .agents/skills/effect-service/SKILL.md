@@ -1,19 +1,19 @@
 ---
 name: effect-service
-description: Builds a service for evie's frontend server (BFF) in idiomatic Effect 4, with a Context.Service, a Layer, Config, Schema, tagged errors, a server function and test layers. Use when adding server-side logic, settings or a server function to apps/frontend, or when asked to write Effect code.
+description: Builds services for evie's frontend server (BFF) in idiomatic Effect 4, with ports as Context.Service, use case and adapter Layers, Config, Schema, tagged errors, server functions and test layers. Use when adding server-side logic, settings or a server function to apps/frontend, or when asked to write Effect code.
 ---
 
 # Effect service
 
-Server and shared code in `apps/frontend` is idiomatic Effect 4. A service is a `Context.Service` that says what it offers, a `Layer` that builds it, and tests that swap the layer. Server functions and API routes run effects with one app runtime and return plain data; components never import Effect. All of it lives in `src/server/`, apart from the UI and the routes, as the `typescript-conventions` skill lays out.
-For a client of a backend RPC, use the `grpc-e2e` skill, which builds on this one.
+Server and shared code in `apps/frontend` is idiomatic Effect 4. Every port is a `Context.Service` that says what it offers, and a `Layer` implements it: a use case for an inbound port, an adapter for a driven port. Server functions and API routes are driving adapters: they run effects with one app runtime and return plain data. Components never import Effect.
+The `clean-architecture` skill decides which context and layer each piece goes in; this skill covers how to write it in Effect. For a client of a backend RPC, use the `grpc-e2e` skill, which builds on this one.
 
 | Read                                           | When you                                                            |
 | ---------------------------------------------- | ------------------------------------------------------------------- |
 | [references/schema.md](references/schema.md)   | take in data from outside: arguments, responses, params             |
 | [references/errors.md](references/errors.md)   | define, handle or map a failure                                     |
 | [references/runtime.md](references/runtime.md) | add a layer to the runtime, or write a server function or API route |
-| [references/testing.md](references/testing.md) | test a service, or a service that depends on another service        |
+| [references/testing.md](references/testing.md) | test a use case, an adapter, or a server function's effect          |
 
 ## First service only
 
@@ -22,65 +22,63 @@ For a client of a backend RPC, use the `grpc-e2e` skill, which builds on this on
 
 ## Files
 
-| File                                             | Holds                                                                                        |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `src/server/services/<feature>/<service>.ts`     | the service class, its live layer, its errors and the schemas of what it takes in            |
-| `src/server/services/<feature>/*.test.ts`        | tests with test layers, next to the file they test                                           |
-| `src/server/services/<feature>/<feature>View.ts` | the effect a server function and an API route run, when its mapping to the view needs a test |
-| `src/server/functions/<feature>/get<Thing>.ts`   | a server function, apart from the service so tests never load the router                     |
-| `src/server/api/<feature>/<feature>Api.ts`       | the effect an API route runs: the view effect with `apiResponse` and its status codes        |
-| `src/routes/api/v1/<path>.ts`                    | the API route: `export const GET = () => appRuntime.runPromise(<feature>Api)`                |
-| `src/server/runtime.ts`                          | `appRuntime`: the one `ManagedRuntime` over every live layer                                 |
+| File (under `src/server/`)                     | Holds                                                                                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `<context>/application/ports/<port>.ts`        | a port: the `Context.Service` class, with its command, query or result schemas and its errors              |
+| `<context>/application/<useCase>.ts`           | the use case's live layer, which implements its inbound port                                               |
+| `<context>/adapters/<technology>/<adapter>.ts` | a driven adapter's live layer, such as `adapters/backend/eventsBackendGrpc.ts`                             |
+| `<context>/adapters/functions/<name>.ts`       | a server function; the effect it runs sits beside it in `<name>Handler.ts`, so tests never load the router |
+| `<context>/adapters/http/<name>Api.ts`         | the effect an API route runs: the inbound port with `apiResponse` and its status codes                     |
+| `*.test.ts`                                    | tests with test layers, next to the file they test                                                         |
+| `kernel/`, `platform/`                         | types every context shares; infrastructure such as the transport, `callBackend` and `apiResponse`          |
+| `runtime.ts`                                   | `appRuntime`: the composition root, one `ManagedRuntime` over every live layer                             |
+
+The API route itself is `src/routes/api/v1/<path>.ts`: `export const GET = () => appRuntime.runPromise(<name>Api)`.
+The ping scaffold still uses the earlier `services/`, `functions/`, `api/` and `backend/` folders until #137 moves it. Write new code in the layout above.
 
 ## Steps
 
-1. Name the service for what it offers: `Invites`, `PingClient`. The file is camelCase: `src/server/services/invites/invites.ts`.
-2. Declare the service class with `Context.Service` and the service's shape. A method that fails or does I/O returns an `Effect` with its errors in the type; a pure one returns a plain value.
-3. Write the live layer, named in camelCase with a `Live` suffix: `invitesLive`. Read settings with `Config` and other services with `yield*` inside `Effect.gen`.
-4. Decode everything that comes from outside with `Schema` where it enters ([references/schema.md](references/schema.md)).
-5. Give each failure a `Data.TaggedError` ([references/errors.md](references/errors.md)).
-6. Add the live layer to `appLayer` in `src/server/runtime.ts` ([references/runtime.md](references/runtime.md)).
-7. Write the tests with test layers ([references/testing.md](references/testing.md)).
-8. Document each new environment variable under Configuration in `apps/frontend/AGENTS.md`, in the table format `apps/backend/AGENTS.md` uses. Add the section if it doesn't exist yet.
-9. Check with `moon run frontend:check frontend:test`. Use the `moon-run` skill.
+1. Find the context and the layer of each piece with the `clean-architecture` skill.
+2. Name each service for what it offers: an inbound port `<UseCase>UseCase` with one `execute` method, a driven port for what the use case needs, such as `EventsBackend` or `InviteLinks`. The file is camelCase: `application/ports/inviteLinks.ts`.
+3. Declare the service class with `Context.Service`, its shape and the key `"<context>/<Name>"`. A method that fails or does I/O returns an `Effect` with its errors in the type; a pure one returns a plain value.
+4. Write the live layer in its layer: a use case in `application/`, named `<useCase>Live`; an adapter in `adapters/`, named for its technology, such as `eventsBackendGrpc`. Get other services with `yield*` inside `Effect.gen`. Read settings with `Config` only in adapters and `platform/`.
+5. Decode everything that comes from outside with `Schema` where it enters ([references/schema.md](references/schema.md)).
+6. Give each failure a `Data.TaggedError` ([references/errors.md](references/errors.md)).
+7. Provide the live layers in `src/server/runtime.ts` ([references/runtime.md](references/runtime.md)).
+8. Write the tests with test layers ([references/testing.md](references/testing.md)).
+9. Document each new environment variable under Configuration in `apps/frontend/AGENTS.md`, in the table format `apps/backend/AGENTS.md` uses.
+10. Check with `moon run frontend:check frontend:test root:check-architecture`. Use the `moon-run` skill.
 
 ## Example
 
+A driven port, and its adapter that reads a setting:
+
 ```ts
-// src/server/services/invites/invites.ts
-import { Config, Context, Data, Effect, Layer, Schema } from "effect";
+// src/server/invites/application/ports/inviteLinks.ts
+import { Context } from "effect";
 
-const InviteParams = Schema.Struct({ eventId: Schema.String.check(Schema.isUUID()) });
-export type InviteParams = typeof InviteParams.Type;
+/** Builds the link people open to answer an invitation. */
+export class InviteLinks extends Context.Service<
+  InviteLinks,
+  { readonly linkFor: (eventId: string) => URL }
+>()("invites/InviteLinks") {}
+```
 
-/** The invite link's parameters are missing or malformed. */
-export class InvalidInvite extends Data.TaggedError("InvalidInvite")<{
-  readonly cause: Schema.SchemaError;
-}> {}
+```ts
+// src/server/invites/adapters/config/inviteLinksFromConfig.ts
+import { Config, Effect, Layer } from "effect";
+import { InviteLinks } from "~/server/invites/application/ports/inviteLinks";
 
-/** Builds invite links for an event and reads them back. */
-export class Invites extends Context.Service<
-  Invites,
-  {
-    readonly linkFor: (eventId: string) => URL;
-    readonly parse: (params: unknown) => Effect.Effect<InviteParams, InvalidInvite>;
-  }
->()("Invites") {}
-
-export const invitesLive = Layer.effect(
-  Invites,
+export const inviteLinksFromConfig = Layer.effect(
+  InviteLinks,
   Effect.gen(function* () {
     const appUrl = yield* Config.String("APP_URL");
-    return Invites.of({
-      linkFor: (eventId) => new URL(`/invites/${eventId}`, appUrl),
-      parse: (params) =>
-        Schema.decodeUnknownEffect(InviteParams)(params).pipe(
-          Effect.mapError((cause) => new InvalidInvite({ cause })),
-        ),
-    });
+    return InviteLinks.of({ linkFor: (eventId) => new URL(`/invites/${eventId}`, appUrl) });
   }),
 );
 ```
+
+The `clean-architecture` skill shows an inbound port, its use case and both kinds of driving adapter.
 
 ## Config
 
@@ -97,10 +95,11 @@ A missing or invalid variable fails the layer, and with it the server function, 
 
 - Services and errors are classes, because Effect declares them that way; everything else follows the `typescript-conventions` skill. `Effect.gen` takes a `function*` expression, since arrow functions can't be generators.
 - Never read `process.env` and never `throw`. Effects run only through `appRuntime`, in server function bodies and API route handlers; outside tests, never call `Effect.runPromise` elsewhere.
+- Domain and application code import only `effect`, their own context and the kernel; `Config` and every other technology stay in adapters and `platform/`.
 - Only code in `src/server/` and API routes imports services, layers and `appRuntime`. `@evie/ui` and components stay free of Effect; they import from `src/server/` only types.
-- One concept per module: a service and its own errors and schemas share a file; anything a second module needs moves to its own file.
+- One concept per module: a port and its own DTOs and errors share a file; anything a second module needs moves to its own file.
 - Never read or write `.env` files.
 
 ## Output
 
-The service, its tests, its line in `src/server/runtime.ts` and any server function or API route, with `moon run frontend:check frontend:test` passing.
+The ports, layers and adapters with their tests, their wiring in `src/server/runtime.ts` and any server function or API route, with `moon run frontend:check frontend:test root:check-architecture` passing.

@@ -1,26 +1,39 @@
 # Errors
 
-## One `thiserror` enum per domain module
+## One `thiserror` enum per module, port and use case
 
-Name it for the module and give each failure its own variant. Wrap lower-level errors with `#[from]` (converts with `?`) or `#[source]` (converts by hand).
+Name it for what it belongs to and give each failure its own variant. Wrap lower-level errors with `#[from]` (converts with `?`) or `#[source]` (converts by hand), but only errors of the same or an inner layer: a domain error never wraps `sea_orm::DbErr`, and a use case error never wraps `tonic::Status`.
 
 ```rust
-// src/booking/error.rs
+// crates/accommodations/src/domain/error.rs
 use thiserror::Error;
-use uuid::Uuid;
 
 #[derive(Debug, Error)]
 pub enum BookingError {
-    #[error("place {place_id} is full")]
-    PlaceFull { place_id: Uuid },
+    #[error("the unit has {free} free places")]
+    UnitFull { free: u32 },
 
-    #[error("booking {0} not found")]
-    NotFound(Uuid),
-
-    #[error("database error")]
-    Database(#[from] sea_orm::DbErr),
+    #[error("the nights are outside the event")]
+    OutsideEvent,
 }
 ```
+
+```rust
+// crates/accommodations/src/application/ports/book_unit.rs
+#[derive(Debug, Error)]
+pub enum BookUnitError {
+    #[error("the booking breaks a rule")]
+    Rejected(#[from] BookingError),
+
+    #[error("unit {0} not found")]
+    NotFound(UnitId),
+
+    #[error("the booking store is unavailable")]
+    Unavailable,
+}
+```
+
+The adapter that talks to the database turns `DbErr` into the port's `Unavailable` and logs it there; the `clean-architecture` skill shows the repository.
 
 Not this:
 
@@ -35,11 +48,11 @@ pub async fn book(place_id: Uuid) -> Result<Booking, String> {
 Lowercase, no trailing period, and no copy of the source's message. Reporters walk the `source()` chain, so `{0}` in the message would print it twice.
 
 ```rust
-#[error("database error")]         // right
-Database(#[from] sea_orm::DbErr),
+#[error("calendar export task failed")]          // right
+Task(#[from] tokio::task::JoinError),
 
-#[error("Database error: {0}.")]   // wrong: capitalised, period, repeats the source
-Database(#[from] sea_orm::DbErr),
+#[error("Calendar export task failed: {0}.")]    // wrong: capitalised, period, repeats the source
+Task(#[from] tokio::task::JoinError),
 ```
 
 ## `anyhow` only at startup
@@ -62,34 +75,28 @@ async fn main() -> anyhow::Result<()> {
 
 ## Map to `tonic::Status` in one place
 
-One `From` impl per domain error, in the gRPC module. Handlers then use `?`. Pick the status code by what the client can do about it.
+One mapper function per use case error, in the context's gRPC adapter in `apps/backend/src/<context>/grpc.rs`. The use case error comes from a context crate and `Status` from tonic, so Rust's orphan rule forbids a `From` impl in the app crate. Pick the status code by what the client can do about it.
 
 ```rust
-// src/grpc/error.rs
+// apps/backend/src/accommodations/grpc.rs
+use backend_accommodations::application::ports::BookUnitError;
 use tonic::Status;
 
-use crate::booking::BookingError;
-
-impl From<BookingError> for Status {
-    fn from(err: BookingError) -> Self {
-        match &err {
-            BookingError::PlaceFull { .. } => Status::failed_precondition(err.to_string()),
-            BookingError::NotFound(_) => Status::not_found(err.to_string()),
-            BookingError::Database(_) => {
-                tracing::error!(error = ?err, "booking failed");
-                Status::internal("internal error")
-            }
-        }
+fn book_unit_status(err: BookUnitError) -> Status {
+    match err {
+        BookUnitError::Rejected(_) => Status::failed_precondition(err.to_string()),
+        BookUnitError::NotFound(_) => Status::not_found(err.to_string()),
+        BookUnitError::Unavailable => Status::unavailable("try again later"),
     }
 }
 ```
 
 ```rust
-// in a handler
-let booking = self.bookings.book(place_id, guest_id).await?; // BookingError -> Status
+// in the handler
+let booked = self.book_unit.execute(command).await.map_err(book_unit_status)?;
 ```
 
-Internal details (SQL, hostnames, stack traces) stay in the log. Log an error once, where it is handled, not at every `?`.
+Internal details (SQL, hostnames, stack traces) stay in the log. Log an error once, in the adapter that drops the details, not at every `?`.
 
 ## No `unwrap` or `expect` outside tests and startup
 
@@ -102,14 +109,14 @@ let mut hits = self.hits.lock().expect("rate limiter lock poisoned");
 Not this:
 
 ```rust
-let place = places.iter().find(|p| p.id == place_id).unwrap();
+let unit = units.iter().find(|u| u.id == unit_id).unwrap();
 ```
 
 But this:
 
 ```rust
-let place = places
+let unit = units
     .iter()
-    .find(|p| p.id == place_id)
-    .ok_or(BookingError::NotFound(place_id))?;
+    .find(|u| u.id == unit_id)
+    .ok_or(BookUnitError::NotFound(unit_id))?;
 ```

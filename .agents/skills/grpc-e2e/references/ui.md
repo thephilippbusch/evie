@@ -1,95 +1,120 @@
-# Step 5: the view, the server function, the page and the API route
+# Step 7: the use case, the server function, the page and the API route
 
-The RPC's result reaches people through one view effect, which two entry points run with `appRuntime`: a server function for the page, and an API route for the mobile apps. Write them in the shapes the `effect-service` skill gives in `references/runtime.md`. Build the page from `@evie/ui` components; use the `ui-component` skill for any that's missing.
+The RPC's result reaches people through one use case behind an inbound port, which two driving adapters call with `appRuntime`: a server function for the page, and an API route for the mobile apps. Write them in the shapes the `effect-service` skill gives in `references/runtime.md`. Build the page from `@evie/ui` components; use the `ui-component` skill for any that's missing.
 
-| File (under `apps/frontend/src/`)    | Holds                                                           |
-| ------------------------------------ | --------------------------------------------------------------- |
-| `server/services/ping/pingView.ts`   | the view effect and its `_tag` union, `PingView`                |
-| `server/functions/ping/getPing.ts`   | the server function the page loads                              |
-| `server/api/ping/pingApi.ts`         | the view as a JSON `Response` with its status code              |
-| `routes/api/v1/ping.ts`              | the API route, `GET /api/v1/ping`                               |
-| `components/ping/PingStatus.tsx`     | the component that shows the view                               |
-| `components/ping/pingStatusTexts.ts` | the component's texts in German and English                     |
-| `routes/index.tsx`                   | the page: loads with the server function, renders the component |
+The example is ping, in the `system` context #137 moves the scaffold to. Until then, the scaffold's `pingView.ts`, `getPing.ts` and `pingApi.ts` hold the same logic in the earlier layout.
 
-## View and server function
+| File (under `apps/frontend/src/`)             | Holds                                                           |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| `server/system/application/ports/getPing.ts`  | the inbound port `GetPingUseCase` and its result, `PingResult`  |
+| `server/system/application/getPing.ts`        | the use case's layer, `getPingLive`                             |
+| `server/system/adapters/functions/getPing.ts` | the server function the page loads                              |
+| `server/system/adapters/http/pingApi.ts`      | the result as a JSON `Response` with its status code            |
+| `routes/api/v1/ping.ts`                       | the API route, `GET /api/v1/ping`                               |
+| `components/ping/PingStatus.tsx`              | the component that shows the result                             |
+| `components/ping/pingStatusTexts.ts`          | the component's texts in German and English                     |
+| `routes/index.tsx`                            | the page: loads with the server function, renders the component |
 
-The effect that turns the RPC's result into what people see lives in `server/services/<feature>/<feature>View.ts`, so `bun test` can test it: bun can't load the server function file, because `@solidjs/router` throws outside the browser.
+## Use case and server function
+
+The use case turns the driven port's answer into what people see, one `_tag` variant per outcome. It lives in `application/`, where `bun test` tests it with a test layer for the driven port.
 
 ```ts
-// src/server/services/ping/pingView.ts
-import { Effect } from "effect";
-import { PingClient } from "./pingClient";
+// src/server/system/application/ports/getPing.ts
+import { Context, type Effect } from "effect";
 
 /** What the page shows about the backend. */
-export type PingView =
+export type PingResult =
   | { readonly _tag: "Reachable"; readonly version: string }
   | { readonly _tag: "Unreachable" };
 
-export const pingView = Effect.gen(function* () {
-  const client = yield* PingClient;
-  const { version } = yield* client.ping;
-  return { _tag: "Reachable", version } satisfies PingView;
-}).pipe(
-  Effect.catchTag("BackendUnavailable", (error) =>
-    Effect.logWarning("the backend can't be reached", error).pipe(
-      Effect.as<PingView>({ _tag: "Unreachable" }),
-    ),
-  ),
+/** Checks that the backend answers. */
+export class GetPingUseCase extends Context.Service<
+  GetPingUseCase,
+  { readonly execute: Effect.Effect<PingResult> }
+>()("system/GetPingUseCase") {}
+```
+
+```ts
+// src/server/system/application/getPing.ts
+import { Effect, Layer } from "effect";
+import { GetPingUseCase, type PingResult } from "./ports/getPing";
+import { PingBackend } from "./ports/pingBackend";
+
+export const getPingLive = Layer.effect(
+  GetPingUseCase,
+  Effect.gen(function* () {
+    const backend = yield* PingBackend;
+    return GetPingUseCase.of({
+      execute: backend.ping.pipe(
+        Effect.map(({ version }): PingResult => ({ _tag: "Reachable", version })),
+        Effect.catchTag("BackendUnavailable", (error) =>
+          Effect.logWarning("the backend can't be reached", error).pipe(
+            Effect.as<PingResult>({ _tag: "Unreachable" }),
+          ),
+        ),
+      ),
+    });
+  }),
 );
 ```
 
 ```ts
-// src/server/functions/ping/getPing.ts
+// src/server/system/adapters/functions/getPing.ts
 import { query } from "@solidjs/router";
 import { Effect } from "effect";
+import { type PingResult, GetPingUseCase } from "~/server/system/application/ports/getPing";
 import { appRuntime } from "~/server/runtime";
-import { type PingView, pingView } from "~/server/services/ping/pingView";
 
 // Public data: ping needs no session.
-export const getPing = query(async (): Promise<PingView> => {
+export const getPing = query(async (): Promise<PingResult> => {
   "use server";
-  return appRuntime.runPromise(pingView.pipe(Effect.tapCause(Effect.logError)));
+  return appRuntime.runPromise(
+    GetPingUseCase.use((useCase) => useCase.execute).pipe(Effect.tapCause(Effect.logError)),
+  );
 }, "ping");
 ```
 
 - One `_tag` variant per outcome people see. A backend that is down is an outcome, not an error page, and it's logged as a warning.
-- Test the view with a test layer for the client service, as `pingView.test.ts` does: one test per variant, and one that `BackendError` still fails.
-- `BackendError` stays unhandled unless the page has something to say about it: it rejects and reaches the nearest `ErrorBoundary`.
-- An RPC with arguments takes them as `unknown` and decodes them with `Schema` first.
+- Test the use case with a test layer for `PingBackend`: one test per variant, and one that a defect from the adapter still fails.
+- Ping takes no input, so the server function needs no handler file. An RPC with arguments takes them as `unknown` and decodes them with the port's `Schema` in a `<name>Handler.ts` beside the server function, as the `effect-service` skill shows.
 
 ## API route
 
-The API route serves the same view as JSON. `apiResponse` picks the status from the view; whatever the view leaves unhandled answers `500 {"_tag":"InternalError"}`.
+The API route serves the same inbound port as JSON. `apiResponse` picks the status from the result; whatever the use case leaves unhandled answers `500 {"_tag":"InternalError"}`.
 
 ```ts
-// src/server/api/ping/pingApi.ts
-import { apiResponse } from "~/server/api/apiResponse";
-import { pingView } from "~/server/services/ping/pingView";
+// src/server/system/adapters/http/pingApi.ts
+import { Effect } from "effect";
+import { GetPingUseCase } from "~/server/system/application/ports/getPing";
+import { apiResponse } from "~/server/platform/apiResponse";
 
 /** The ping API's response: 200 with the version, or 503 while the backend can't be reached. */
-export const pingApi = apiResponse(pingView, (view) => (view._tag === "Reachable" ? 200 : 503));
+export const pingApi = apiResponse(
+  GetPingUseCase.use((useCase) => useCase.execute),
+  (result) => (result._tag === "Reachable" ? 200 : 503),
+);
 ```
 
 ```ts
 // src/routes/api/v1/ping.ts
-import { pingApi } from "~/server/api/ping/pingApi";
 import { appRuntime } from "~/server/runtime";
+import { pingApi } from "~/server/system/adapters/http/pingApi";
 
 // GET /api/v1/ping for the mobile apps. Public data: ping needs no session.
 export const GET = () => appRuntime.runPromise(pingApi);
 ```
 
-Test `pingApi` with the same test layers as the view, one test per status code, as `pingApi.test.ts` does: 200 and the version, 503 and `Unreachable`, 500 and `InternalError` for a `BackendError`.
+Test `pingApi` with a stub `GetPingUseCase`, one test per status code: 200 and the version, 503 and `Unreachable`, 500 and `InternalError` for a defect.
 
 ## Component and page
 
-The component switches on `_tag` and closes the switch with `satisfies never`, so a new variant fails the build until the page handles it. It imports the view's type with `import type` and holds no other logic. The page stays thin.
+The component switches on `_tag` and closes the switch with `satisfies never`, so a new variant fails the build until the page handles it. It imports the result's type with `import type` and holds no other logic. The page stays thin.
 
 ```tsx
 // src/components/ping/PingStatus.tsx
 import { Card, CardDescription, CardHeader, CardTitle } from "@evie/ui/card";
-import type { PingView } from "~/server/services/ping/pingView";
+import type { PingResult } from "~/server/system/application/ports/getPing";
 
 /** The texts of the backend status, in the reader's language. */
 export type PingStatusTexts = {
@@ -99,7 +124,7 @@ export type PingStatusTexts = {
 };
 
 type PingStatusProps = {
-  readonly view: PingView;
+  readonly view: PingResult;
   readonly texts: PingStatusTexts;
 };
 
@@ -151,7 +176,7 @@ import { createAsync, type RouteDefinition } from "@solidjs/router";
 import { Show } from "solid-js";
 import { PingStatus } from "~/components/ping/PingStatus";
 import { pingStatusTexts } from "~/components/ping/pingStatusTexts";
-import { getPing } from "~/server/functions/ping/getPing";
+import { getPing } from "~/server/system/adapters/functions/getPing";
 
 export const route = { preload: () => getPing() } satisfies RouteDefinition;
 

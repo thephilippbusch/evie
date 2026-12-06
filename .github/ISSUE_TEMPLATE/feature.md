@@ -27,4 +27,4 @@ labels: enhancement
 
 # Technical Details
 
-<!-- For agents: affected apps, gRPC services, tables and migrations, German and English texts, acting for others (from v0.5), dependencies. -->
+<!-- For agents: the bounded context with its use cases and ports, affected apps, gRPC services, tables and migrations, German and English texts, acting for others (from v0.5), dependencies. -->

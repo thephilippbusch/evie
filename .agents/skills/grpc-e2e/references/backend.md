@@ -1,23 +1,28 @@
-# Step 3: the backend handler
+# Steps 4 and 5: the backend
 
-Read `apps/backend/AGENTS.md` and follow the `rust-conventions` skill. The handler is the gRPC edge: it turns the request into domain types, calls the domain service and turns the result into the response. The domain logic and its error enum live in the feature module; with no domain logic, as for ping, the handler is all there is.
+Read `apps/backend/AGENTS.md` and follow the `clean-architecture` skill for the layers and the `rust-conventions` skill for style. Step 4 builds the context crate: the domain, the inbound port with its DTOs, the driven ports and the use case, as the `clean-architecture` skill shows. Step 5 adds the adapters in the app crate. The handler is the gRPC edge, a driving adapter: it maps the request to the context's command or query, calls the inbound port and maps the result or error to the response. With no domain logic, as for ping, the handler is all there is.
 
 ## Files
 
-| File                                 | Holds                                                                  |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `src/<feature>.rs`, `src/<feature>/` | the domain service, its `thiserror` enum and, with a table, its entity |
-| `src/grpc/<area>.rs`                 | `<Area>Api`, which implements the generated `<Area>Service` trait      |
-| `src/grpc/error.rs`                  | one `impl From<<Feature>Error> for Status` per domain error            |
-| `src/grpc.rs`                        | `mod` lines for its children, and `add_service` in `serve`             |
-| `tests/<area>.rs`                    | integration tests through the generated client                         |
-| `tests/common/mod.rs`                | `TestServer::channel`, so tests can build any client                   |
+Paths are under `apps/backend/`.
+
+| File                           | Holds                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `crates/<context>/`            | the context crate: domain, inbound and driven ports with their DTOs, use cases (step 4)                                  |
+| `src/<context>/grpc.rs`        | `<Area>Api`, generic over the inbound ports, which implements the generated `<Area>Service` trait, and its error mappers |
+| `src/<context>/persistence.rs` | the repository adapter on SeaORM                                                                                         |
+| `src/<context>.rs`             | `mod` lines for the context's adapters                                                                                   |
+| `src/grpc.rs`                  | `add_service` in `serve`, the composition root                                                                           |
+| `tests/<context>.rs`           | integration tests through the generated client                                                                           |
+| `tests/common/mod.rs`          | `TestServer::channel`, so tests can build any client                                                                     |
+
+The ping scaffold still has its handler in `src/grpc/ping.rs`, until #137 moves it into a `system` context.
 
 ## First RPC
 
 1. In `apps/backend/`: `cargo add --path ../../libs/proto`. The crate is `evie-proto`, used as `evie_proto`.
 2. Add `'proto'` to `dependsOn` in `apps/backend/moon.yml`, so a change to the definitions reruns the backend's checks.
-3. Turn `src/grpc.rs` into a parent module: one `mod <area>;` per service, with the files in `src/grpc/`. The first domain error adds `mod error;` and `src/grpc/error.rs`.
+3. Declare the context's adapters in `src/lib.rs` with `mod <context>;`, and add the context crate to the backend's `Cargo.toml` and to `members` in the root `Cargo.toml`, as the `clean-architecture` skill shows.
 4. Give `TestServer` in `tests/common/mod.rs` a `channel: Channel` field, cloned from the one it connects, and:
 
    ```rust
@@ -34,7 +39,7 @@ Read `apps/backend/AGENTS.md` and follow the `rust-conventions` skill. The handl
 
 ## Handler
 
-Implement the trait through its module path, so its name can't clash with the domain service:
+Implement the trait through its module path, so its name can't clash with the use case or port:
 
 ```rust
 // src/grpc/ping.rs
@@ -54,81 +59,96 @@ impl ping_service_server::PingService for PingApi {
 }
 ```
 
-With a domain service, the handler checks the input, calls the service and lets `?` map its error. The example leaves out who calls: once #34 (_planned_) passes the verified user from the BFF, a user-scoped handler also reads that user and lets the service return `permission_denied` or `not_found` when the user has no access.
+With a use case, the handler is generic over its inbound port. It checks the input, maps it to the query, calls the port and maps the result and the error. The example leaves out who calls: once #34 (_planned_) passes the verified user from the BFF, a user-scoped handler also puts that user in the command or query, and the use case answers `permission_denied` or `not_found` when the user has no access.
 
 ```rust
-// src/grpc/place.rs
-use evie_proto::evie::place::v1::{self as proto, place_service_server};
+// src/accommodations/grpc.rs
+use backend_accommodations::application::ports::{GetUnitError, GetUnitQuery, GetUnitUseCase};
+use evie_proto::evie::accommodations::v1::{self as proto, unit_service_server};
 use tonic::{Request, Response, Status};
 use uuid::Uuid;
 
-use crate::place::PlaceService;
-
-/// Serves `evie.place.v1.PlaceService`.
-pub(crate) struct PlaceApi {
-    places: PlaceService,
+/// Serves `evie.accommodations.v1.UnitService`.
+pub(crate) struct UnitApi<G> {
+    get_unit: G,
 }
 
-impl PlaceApi {
-    pub(crate) fn new(places: PlaceService) -> Self {
-        Self { places }
+impl<G> UnitApi<G> {
+    pub(crate) fn new(get_unit: G) -> Self {
+        Self { get_unit }
     }
 }
 
 #[tonic::async_trait]
-impl place_service_server::PlaceService for PlaceApi {
-    async fn get_place(
+impl<G: GetUnitUseCase + 'static> unit_service_server::UnitService for UnitApi<G> {
+    async fn get_unit(
         &self,
-        request: Request<proto::GetPlaceRequest>,
-    ) -> Result<Response<proto::GetPlaceResponse>, Status> {
-        // Request validation at the edge builds its own Status; domain errors
-        // go through the `From` impls in error.rs.
-        let place_id = Uuid::parse_str(&request.get_ref().place_id)
-            .map_err(|_| Status::invalid_argument("place_id is not a UUID"))?;
+        request: Request<proto::GetUnitRequest>,
+    ) -> Result<Response<proto::GetUnitResponse>, Status> {
+        // Malformed input is the adapter's own error; use case errors go
+        // through the mapper below.
+        let unit_id = Uuid::parse_str(&request.get_ref().unit_id)
+            .map_err(|_| Status::invalid_argument("unit_id is not a UUID"))?;
 
-        let place = self.places.get(place_id).await?;
+        let unit = self
+            .get_unit
+            .execute(GetUnitQuery { unit_id: unit_id.into() })
+            .await
+            .map_err(get_unit_status)?;
 
-        Ok(Response::new(proto::GetPlaceResponse {
-            place: Some(proto::Place {
-                place_id: place.id.to_string(),
-                name: place.name,
-                capacity: place.capacity,
+        Ok(Response::new(proto::GetUnitResponse {
+            unit: Some(proto::Unit {
+                unit_id: unit.unit_id.to_string(),
+                name: unit.name,
+                capacity: unit.capacity,
             }),
         }))
+    }
+}
+
+fn get_unit_status(err: GetUnitError) -> Status {
+    match err {
+        GetUnitError::NotFound => Status::not_found(err.to_string()),
+        GetUnitError::Unavailable => Status::unavailable("try again later"),
     }
 }
 ```
 
 ## Errors to status codes
 
-`src/grpc/error.rs` holds the `From` impls, in the shape the `rust-conventions` skill shows. Pick the code by what the client can do about it; the BFF turns each code it handles into a tagged error.
+Each use case error gets a mapper function next to the handler, in the shape the `rust-conventions` skill shows. Pick the code by what the client can do about it; the BFF's backend adapter turns each code it handles into a port error.
 
-| Domain situation                       | `tonic::Status`                      |
-| -------------------------------------- | ------------------------------------ |
-| malformed input, such as a bad UUID    | `invalid_argument`                   |
-| the thing doesn't exist                | `not_found`                          |
-| it exists already                      | `already_exists`                     |
-| a rule forbids it now, e.g. place full | `failed_precondition`                |
-| the caller may not do it               | `permission_denied`                  |
-| database or other internal failure     | `internal("internal error")`, logged |
+| Domain situation                      | `tonic::Status`                      |
+| ------------------------------------- | ------------------------------------ |
+| malformed input, such as a bad UUID   | `invalid_argument`                   |
+| the thing doesn't exist               | `not_found`                          |
+| it exists already                     | `already_exists`                     |
+| a rule forbids it now, e.g. unit full | `failed_precondition`                |
+| the caller may not do it              | `permission_denied`                  |
+| a driven port is `Unavailable`        | `unavailable`                        |
+| any other internal failure            | `internal("internal error")`, logged |
 
 ## Registration
 
-`serve` in `src/grpc.rs` adds each service next to the health service. `db` moves into the health watcher, so clone it for the services first:
+`serve` in `src/grpc.rs` is the composition root: it builds the driven adapters, the use cases on them and the handlers on the use cases, and adds each service next to the health service. `db` moves into the health watcher, so clone it for the adapters first:
 
 ```rust
-use evie_proto::evie::{ping::v1::ping_service_server::PingServiceServer, place::v1::place_service_server::PlaceServiceServer};
+use backend_accommodations::application::GetUnit;
+use evie_proto::evie::{
+    accommodations::v1::unit_service_server::UnitServiceServer,
+    ping::v1::ping_service_server::PingServiceServer,
+};
 
-use crate::place::PlaceService;
+use crate::accommodations::{SeaUnitRepository, UnitApi};
 
 // in `serve`, before `tokio::spawn(health::watch_database(db, …))`
-let places = PlaceService::new(db.clone());
+let get_unit = GetUnit::new(SeaUnitRepository::new(db.clone()));
 
 // in the builder
 Server::builder()
     .add_service(health_service)
     .add_service(PingServiceServer::new(ping::PingApi))
-    .add_service(PlaceServiceServer::new(place::PlaceApi::new(places)))
+    .add_service(UnitServiceServer::new(UnitApi::new(get_unit)))
 ```
 
 ## Integration test
@@ -161,21 +181,21 @@ async fn ping_returns_the_backend_version() {
 - Test each status code the RPC's comment names, and assert on the code, not the message:
 
 ```rust
-// tests/place.rs
+// tests/accommodations.rs
 mod common;
 
 use common::TestServer;
-use evie_proto::evie::place::v1::{GetPlaceRequest, place_service_client::PlaceServiceClient};
+use evie_proto::evie::accommodations::v1::{GetUnitRequest, unit_service_client::UnitServiceClient};
 use uuid::Uuid;
 
 #[tokio::test]
-async fn get_place_returns_not_found_for_an_unknown_id() {
+async fn get_unit_returns_not_found_for_an_unknown_id() {
     let (_postgres, database_url) = common::start_migrated_postgres().await;
     let server = TestServer::start(&database_url).await;
-    let mut client = PlaceServiceClient::new(server.channel());
+    let mut client = UnitServiceClient::new(server.channel());
 
     let err = client
-        .get_place(GetPlaceRequest { place_id: Uuid::new_v4().to_string() })
+        .get_unit(GetUnitRequest { unit_id: Uuid::new_v4().to_string() })
         .await
         .unwrap_err();
 
