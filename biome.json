@@ -73,6 +73,27 @@
     },
     {
       "includes": [
+        "scripts/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": {
+              "level": "error",
+              "options": {
+                "strictCase": true,
+                "requireAscii": true,
+                "filenameCases": [
+                  "kebab-case"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
         "libs/proto/gen/**"
       ],
       "linter": {
