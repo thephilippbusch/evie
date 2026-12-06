@@ -7,6 +7,7 @@ An ADR records one decision that shapes how evie is built: the context, the deci
 | ADR                                | Decision                                                    | Status   |
 | ---------------------------------- | ----------------------------------------------------------- | -------- |
 | [0001](0001-clean-architecture.md) | A clean, hexagonal architecture for the backend and the BFF | Accepted |
+| [0002](0002-bounded-contexts.md)   | Bounded contexts in the backend and the BFF                 | Accepted |
 
 ## Writing an ADR
 

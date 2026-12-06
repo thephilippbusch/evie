@@ -1,6 +1,6 @@
 # Domain boundaries
 
-How to draw a bounded context, how to check one, and when to split or merge contexts. The current contexts are in the [context map](context-map.md); the terms are in the [glossary](glossary.md).
+How to draw a bounded context, how to check one, and when to split or merge contexts. The current contexts are in the [context map](context-map.md); the terms are in the [glossary](glossary.md); the reasons are in [ADR 0002](../adr/0002-bounded-contexts.md).
 
 ## An entity is not a domain
 

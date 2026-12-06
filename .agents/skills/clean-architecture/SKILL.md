@@ -5,7 +5,7 @@ description: Applies evie's clean, hexagonal architecture to backend and BFF cod
 
 # Clean architecture
 
-The backend and the BFF follow a clean, hexagonal architecture: bounded contexts first, then four layers, with dependencies pointing inwards only. The frontend UI is exempt. The rules live in `docs/architecture/`, the reasons in `docs/adr/0001-clean-architecture.md`. This skill turns them into steps.
+The backend and the BFF follow a clean, hexagonal architecture: bounded contexts first, then four layers, with dependencies pointing inwards only. The frontend UI is exempt. The rules live in `docs/architecture/`, the reasons in `docs/adr/0001-clean-architecture.md` (layers) and `docs/adr/0002-bounded-contexts.md` (contexts). This skill turns them into steps.
 
 | Read                                                       | When you                                                               |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------- |

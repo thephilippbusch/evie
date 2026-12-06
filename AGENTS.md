@@ -66,7 +66,7 @@ Non-negotiable. Each rule will link to its ADR once it exists.
 - The browser never talks gRPC; SolidStart server functions call the backend.
 - SeaORM owns the domain schema, Drizzle owns the `auth` schema. No foreign keys between them; the domain stores the BetterAuth user ID as an opaque value.
 - `drizzle-kit push` runs in local dev only. Everywhere else, generate and review migrations and apply them with `moon run :migrate`.
-- The backend and the BFF follow a clean, hexagonal architecture: bounded contexts first, then domain, application, adapters and infrastructure, with dependencies pointing inwards only, every use case behind an inbound port and DTOs at every boundary. The frontend UI is exempt. See [ADR 0001](docs/adr/0001-clean-architecture.md) and [`docs/architecture/`](docs/architecture/README.md).
+- The backend and the BFF follow a clean, hexagonal architecture: bounded contexts first, then domain, application, adapters and infrastructure, with dependencies pointing inwards only, every use case behind an inbound port and DTOs at every boundary. The frontend UI is exempt. See [ADR 0001](docs/adr/0001-clean-architecture.md), [ADR 0002](docs/adr/0002-bounded-contexts.md) and [`docs/architecture/`](docs/architecture/README.md).
 - Frontend server and shared code is idiomatic Effect 4: `Context.Service` + `Layer`, `Config`, `Schema`, `Data.TaggedError`.
 - Never hand-edit generated code (protobuf output, the BetterAuth Drizzle schema). Change the source and run `codegen`.
 - Never edit `CHANGELOG.md` or the release manifest; release-please owns them.

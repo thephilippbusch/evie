@@ -1,6 +1,6 @@
 # Context map
 
-evie's bounded contexts in the backend: what each one owns, its language, and how they relate. Each context becomes a crate in `apps/backend/crates/` with the first feature that needs it. Draw and change boundaries with [domain-boundaries.md](domain-boundaries.md).
+evie's bounded contexts in the backend: what each one owns, its language, and how they relate. Each context becomes a crate in `apps/backend/crates/` with the first feature that needs it. Draw and change boundaries with [domain-boundaries.md](domain-boundaries.md); [ADR 0002](../adr/0002-bounded-contexts.md) records why evie splits into contexts.
 
 Status: draft. The contexts follow the milestones up to v2; none exists in code yet.
 

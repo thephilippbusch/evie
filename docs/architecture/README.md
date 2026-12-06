@@ -1,6 +1,6 @@
 # Architecture
 
-The backend and the BFF follow a clean, hexagonal architecture; [ADR 0001](../adr/0001-clean-architecture.md) records why. This folder is the source of truth for its rules. The `clean-architecture` skill shows how to apply them in Rust and in Effect.
+The backend and the BFF follow a clean, hexagonal architecture, split into bounded contexts. [ADR 0001](../adr/0001-clean-architecture.md) records why the layers, [ADR 0002](../adr/0002-bounded-contexts.md) why the contexts. This folder is the source of truth for its rules. The `clean-architecture` skill shows how to apply them in Rust and in Effect.
 
 | Read                                         | For                                                         |
 | -------------------------------------------- | ----------------------------------------------------------- |
