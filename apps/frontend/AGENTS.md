@@ -24,19 +24,21 @@ Biome and TypeScript are dev dependencies of the root `package.json`, and `biome
 
 ## Commands
 
-`build` is defined in [`moon.yml`](moon.yml); the other tasks come from [`.moon/tasks/typescript.yml`](../../.moon/tasks/typescript.yml), shared by every TypeScript project.
+`build` is defined in [`moon.yml`](moon.yml); `docker/build` and `docker/up` come from [`.moon/tasks/docker.yml`](../../.moon/tasks/docker.yml), shared by every app, and the other tasks from [`.moon/tasks/typescript.yml`](../../.moon/tasks/typescript.yml), shared by every TypeScript project.
 
-| Command                       | What it does                                                             |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `moon run frontend:build`     | Build the app for production with Vite                                   |
-| `moon run frontend:lint`      | Lint with Biome                                                          |
-| `moon run frontend:check`     | Run `lint` and `typecheck`, then check formatting and imports with Biome |
-| `moon run frontend:typecheck` | Check the types with `tsc`                                               |
-| `moon run frontend:test`      | Run the tests with `bun test`                                            |
-| `moon run frontend:format`    | Format the code and organize imports with Biome                          |
+| Command                          | What it does                                                             |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `moon run frontend:build`        | Build the app for production with Vite                                   |
+| `moon run frontend:lint`         | Lint with Biome                                                          |
+| `moon run frontend:check`        | Run `lint` and `typecheck`, then check formatting and imports with Biome |
+| `moon run frontend:typecheck`    | Check the types with `tsc`                                               |
+| `moon run frontend:test`         | Run the tests with `bun test`                                            |
+| `moon run frontend:format`       | Format the code and organize imports with Biome                          |
+| `moon run frontend:docker/build` | Build the `frontend` image and the backend images it needs               |
+| `moon run frontend:docker/up`    | Start the whole stack in Docker                                          |
 
 For a dev server, run `bun run dev` in `apps/frontend/`.
-To run the app with the rest of the stack, run `docker compose up` at the repository root and open `http://127.0.0.1:3000`. Build the image alone from the repository root with `docker build --target frontend .`. The root `Dockerfile` builds it from a moon scaffold and runs `.output` with bun on port 3000.
+To run the app with the rest of the stack, run `moon run frontend:docker/up` and open `http://127.0.0.1:3000`. Build the images with `moon run frontend:docker/build`. The root `Dockerfile` builds it from a moon scaffold and runs `.output` with bun on port 3000.
 
 ## Local rules
 

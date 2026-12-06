@@ -18,7 +18,7 @@ Work is tracked in [GitHub milestones](https://github.com/thephilippbusch/evie/m
 | `.claude/agents/` | Claude Code subagents                                                                                                                                                                                                                                                                                   |
 | `.moon/`          | moon workspace config, and the `app` and `library` templates for new projects in `.moon/templates/`. The root [`moon.yml`](moon.yml) is the `root` project, for repo-wide tasks                                                                                                                         |
 | `scripts/`        | Scripts run by `root` tasks, such as the commit hooks                                                                                                                                                                                                                                                   |
-| `Dockerfile`      | Every app image, one target each, built from a moon scaffold; `compose.yaml` runs them as the local stack                                                                                                                                                                                               |
+| `Dockerfile`      | Every app image, one target each, built from a moon scaffold; `compose.yaml` runs them as the local stack, `docker-bake.hcl` groups them per app and adds the CI layer cache                                                                                                                            |
 
 Every moon project has its own `AGENTS.md` (with a `CLAUDE.md` symlink) covering its purpose, structure, commands and local rules.
 Read it before you change that project. Where it differs from this file, the project file wins.
@@ -42,10 +42,10 @@ moon run <project>:<task>         # one task in one project, e.g. moon run backe
 moon run :<task>                  # a task in every project that has it, e.g. moon run :lint
 moon check --all                  # build, lint, type-check and test every project
 moon ci                           # the affected tasks, as CI runs them
-docker compose up                 # local stack: PostgreSQL, Mailpit, backend, frontend
+docker compose --profile '*' up   # local stack: PostgreSQL, Mailpit, backend, frontend
 ```
 
-Standard tasks: `build`, `lint`, `check`, `typecheck`, `format`, `test`, `codegen`, `migrate`. Rust and TypeScript projects inherit theirs from `.moon/tasks/rust.yml` and `.moon/tasks/typescript.yml`. `lint` only lints. `check` runs every static check without writing: `lint`, the type check (`typecheck` for TypeScript; clippy for Rust) and the formatting (rustfmt, Biome). It never builds or runs tests. The `check` task is not the `moon check` command, which runs every build and test task, `check` included.
+Standard tasks: `build`, `lint`, `check`, `typecheck`, `format`, `test`, `codegen`, `migrate`. Rust and TypeScript projects inherit theirs from `.moon/tasks/rust.yml` and `.moon/tasks/typescript.yml`. Apps also inherit `docker/build` and `docker/up` from `.moon/tasks/docker.yml`, which build and start the app's compose profile; CI builds the images of the affected apps. `lint` only lints. `check` runs every static check without writing: `lint`, the type check (`typecheck` for TypeScript; clippy for Rust) and the formatting (rustfmt, Biome). It never builds or runs tests. The `check` task is not the `moon check` command, which runs every build and test task, `check` included.
 Git hooks install themselves on the first `moon run` in a checkout, or with `moon sync hooks`. `pre-commit` formats the staged Markdown, JSON and YAML files with dprint and stages the result; `commit-msg` rejects messages that aren't Conventional Commits.
 Add dependencies with the native tool inside the project: `bun add <pkg>` or `cargo add <crate>`.
 Releases: a `feat`, `fix`, `perf` or `revert` squash commit on `main` makes release-please open or update the release PR; merging it tags `vX.Y.Z`, writes `CHANGELOG.md` and creates the GitHub release.

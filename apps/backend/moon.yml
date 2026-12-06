@@ -11,5 +11,6 @@ project:
 # needs it here.
 dependsOn: ['domain-migrations']
 
-# build, lint, check, test and format come from .moon/tasks/rust.yml.
+# build, lint, check, test and format come from .moon/tasks/rust.yml, and
+# docker/build and docker/up from .moon/tasks/docker.yml.
 tasks: {}
