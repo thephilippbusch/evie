@@ -2,9 +2,11 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import {
   type CargoMetadata,
+  checkBackend,
   checkCargoMetadata,
   checkFrontend,
   checkRustSources,
+  parseCargoMetadata,
   parseImports,
 } from "./check-architecture";
 import {
@@ -360,5 +362,106 @@ describe("check-architecture.ts", () => {
     expect(output.stderr).toContain(
       `${SERVER}/events/application/createEvent.ts:1: imports \`@evie/proto\``,
     );
+  });
+});
+
+describe("parseImports edge cases", () => {
+  test("reports a multi-line import at its first line", () => {
+    const source = 'const a = 1;\nimport {\n  b,\n  c,\n} from "./b";';
+
+    expect(parseImports(source)).toEqual([{ specifier: "./b", line: 2, typeOnly: false }]);
+  });
+
+  test("keeps an import that follows a URL on the same line", () => {
+    const source = 'const url = "https://x"; import { b } from "./b";';
+
+    expect(parseImports(source).map((entry) => entry.specifier)).toEqual(["./b"]);
+  });
+});
+
+describe("checkFrontend, more rules", () => {
+  test("keeps the kernel free of packages other than effect", () => {
+    expectDenied(`${SERVER}/kernel/ids.ts`, 'import { v7 } from "uuid";', "uses only `effect`");
+  });
+
+  test("lets components take a server function's response type, but not call it", () => {
+    const path = "apps/frontend/src/components/events/EventCard.tsx";
+    const fn = "~/server/events/adapters/functions/createEvent";
+
+    expectAllowed(path, `import type { CreateEventResponse } from "${fn}";`);
+    expectDenied(path, `import { createEvent } from "${fn}";`, "only types");
+  });
+
+  test("lets stores call server functions", () => {
+    expectAllowed(
+      "apps/frontend/src/stores/events.ts",
+      'import { createEvent } from "~/server/events/adapters/functions/createEvent";',
+    );
+  });
+
+  test("keeps the runtime out of components", () => {
+    expectDenied(
+      "apps/frontend/src/components/events/EventCard.tsx",
+      'import { appRuntime } from "~/server/runtime";',
+      "the UI calls server functions",
+    );
+  });
+});
+
+describe("checkBackend", () => {
+  test("skips cargo while no context crate exists", () => {
+    const repo = createTempRepo();
+
+    const problems = checkBackend(repo.path, () => {
+      throw new Error("cargo metadata must not run");
+    });
+
+    expect(problems).toEqual([]);
+  });
+
+  test("joins the Cargo and source checks", () => {
+    const repo = createTempRepo();
+    repo.write(
+      "apps/backend/crates/events/src/domain.rs",
+      "use crate::application::ports::EventRepository;\n",
+    );
+    const metadata: CargoMetadata = {
+      packages: [
+        {
+          name: "backend-events",
+          manifest_path: repo.join("apps/backend/crates/events/Cargo.toml"),
+          dependencies: [{ name: "sea-orm", kind: null }],
+        },
+      ],
+    };
+
+    const problems = checkBackend(repo.path, () => metadata);
+
+    expect(problems.map((problem) => problem.path)).toEqual([
+      "apps/backend/crates/events/Cargo.toml",
+      "apps/backend/crates/events/src/domain.rs",
+    ]);
+  });
+});
+
+describe("parseCargoMetadata", () => {
+  test("reads the packages and their dependencies", () => {
+    const json = JSON.stringify({
+      packages: [
+        {
+          name: "backend-core",
+          manifest_path: "/repo/apps/backend/crates/core/Cargo.toml",
+          dependencies: [{ name: "thiserror", kind: null, req: "^2" }],
+          version: "0.1.0",
+        },
+      ],
+      workspace_members: [],
+    });
+
+    expect(parseCargoMetadata(json).packages[0]?.name).toBe("backend-core");
+  });
+
+  test("fails with a clear message on an unexpected shape", () => {
+    expect(() => parseCargoMetadata('{"packages":[{"name":1}]}')).toThrow("unexpected shape");
   });
 });

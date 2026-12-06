@@ -12,9 +12,16 @@ export type Problem = { readonly path: string; readonly line?: number; readonly 
 
 const BACKEND_CRATES = "apps/backend/crates";
 const BACKEND_SRC = "apps/backend/src";
-const KERNEL_CRATE = "backend-core";
+/** The kernel's folder in `apps/backend/crates/`, and its package name. */
+const KERNEL_DIR = "core";
+const KERNEL_CRATE = `backend-${KERNEL_DIR}`;
 
-/** Crates of the outer layers. Context crates may use them only as dev-dependencies. */
+/**
+ * Crates of the outer layers. Context crates may use them only as
+ * dev-dependencies. tokio is among them: the runtime, timers and locks across
+ * `.await` are infrastructure, so use cases rely on `std::future` and on driven
+ * ports such as a clock.
+ */
 const INFRASTRUCTURE_CRATES = [
   /^tonic/,
   /^prost/,
@@ -97,8 +104,12 @@ const listDirs = (root: string, dir: string): string[] => {
 
 const lineOf = (source: string, index: number): number => source.slice(0, index).split("\n").length;
 
-/** Blanks out `//` comments, keeping the line breaks so line numbers stay right. */
-const stripRustComments = (source: string): string => source.replace(/\/\/[^\n]*/g, "");
+/**
+ * Blanks out `//` comments, keeping the line breaks so line numbers stay right.
+ * A `//` inside a string, as in a URL, also cuts the rest of its line; the paths
+ * the checks look for sit in `use` lines, which hold no strings.
+ */
+const stripRustComments = (source: string): string => source.replace(/(^|[^:"])\/\/[^\n]*/g, "$1");
 
 /** A context crate's domain never names its application layer. */
 const checkRustDomain = (root: string, crate: string): Problem[] =>
@@ -134,11 +145,36 @@ const checkRustAdapters = (
 
 export const checkRustSources = (root: string): Problem[] => {
   const crates = listDirs(root, BACKEND_CRATES);
-  const contexts = crates.filter((crate) => crate !== "core");
+  const contexts = crates.filter((crate) => crate !== KERNEL_DIR);
   return [
     ...crates.flatMap((crate) => checkRustDomain(root, crate)),
     ...contexts.flatMap((context) => checkRustAdapters(root, context, contexts)),
   ];
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const isDependency = (value: unknown): value is CargoDependency =>
+  isRecord(value) &&
+  typeof value.name === "string" &&
+  (value.kind === null || typeof value.kind === "string") &&
+  (value.path === undefined || typeof value.path === "string");
+
+const isPackage = (value: unknown): value is CargoPackage =>
+  isRecord(value) &&
+  typeof value.name === "string" &&
+  typeof value.manifest_path === "string" &&
+  Array.isArray(value.dependencies) &&
+  value.dependencies.every(isDependency);
+
+/** Reads the output of `cargo metadata`, failing with a clear message when its shape differs. */
+export const parseCargoMetadata = (json: string): CargoMetadata => {
+  const value: unknown = JSON.parse(json);
+  if (!isRecord(value) || !Array.isArray(value.packages) || !value.packages.every(isPackage)) {
+    throw new Error("cargo metadata returned an unexpected shape; check its format version");
+  }
+  return { packages: value.packages };
 };
 
 const readCargoMetadata = (root: string): CargoMetadata => {
@@ -150,13 +186,17 @@ const readCargoMetadata = (root: string): CargoMetadata => {
   if (result.exitCode !== 0) {
     throw new Error(`cargo metadata failed:\n${result.stderr.toString()}`);
   }
-  return JSON.parse(result.stdout.toString()) as CargoMetadata;
+  return parseCargoMetadata(result.stdout.toString());
 };
 
-export const checkBackend = (root: string): Problem[] => {
+/** Checks the backend; `readMetadata` stands in for `cargo metadata` in tests. */
+export const checkBackend = (
+  root: string,
+  readMetadata: (root: string) => CargoMetadata = readCargoMetadata,
+): Problem[] => {
   // No context crate yet: nothing for cargo to check.
   if (listDirs(root, BACKEND_CRATES).length === 0) return [];
-  return [...checkCargoMetadata(root, readCargoMetadata(root)), ...checkRustSources(root)];
+  return [...checkCargoMetadata(root, readMetadata(root)), ...checkRustSources(root)];
 };
 
 // --- BFF --------------------------------------------------------------------
@@ -164,6 +204,7 @@ export const checkBackend = (root: string): Problem[] => {
 const FRONTEND_SRC = "apps/frontend/src";
 const SERVER = `${FRONTEND_SRC}/server`;
 const ROUTES = `${FRONTEND_SRC}/routes/`;
+const STORES = `${FRONTEND_SRC}/stores/`;
 const LAYERS = ["domain", "application", "adapters"];
 
 /**
@@ -207,7 +248,11 @@ const placeOf = (path: string): Place => {
 
 type Import = { readonly specifier: string; readonly line: number; readonly typeOnly: boolean };
 
-/** Blanks out comments, keeping the line breaks so line numbers stay right. */
+/**
+ * Blanks out comments, keeping the line breaks so line numbers stay right. A
+ * `//` right after `:` or a quote, as in a URL, is kept; a `//` deeper inside a
+ * string still cuts the rest of its line, which can hide an import on that line.
+ */
 const stripTsComments = (source: string): string =>
   source
     .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "))
@@ -313,17 +358,19 @@ const violation = (
     }
     case "ui": {
       if (to.kind === "ui") return undefined;
-      if (to.kind === "context" && to.layer === "adapters" && to.part === "functions")
-        return undefined;
       const isRoute = fromPath.startsWith(ROUTES);
+      const isFunction =
+        to.kind === "context" && to.layer === "adapters" && to.part === "functions";
+      // Routes and stores call server functions; components and layouts only take their types.
+      if (isFunction && (isRoute || fromPath.startsWith(STORES))) return undefined;
       if (isRoute && to.kind === "runtime") return undefined;
       if (isRoute && to.kind === "context" && to.layer === "adapters" && to.part === "http")
         return undefined;
       const typeSource =
-        to.kind === "kernel" || (to.kind === "context" && to.layer === "application");
+        isFunction || to.kind === "kernel" || (to.kind === "context" && to.layer === "application");
       if (typeSource && typeOnly) return undefined;
       return typeSource
-        ? `imports values from ${describe(to)}; the UI imports only types from it, with \`import type\``
+        ? `imports values from ${describe(to)}; components and layouts import only types from it, with \`import type\``
         : `imports ${describe(to)}; the UI calls server functions in \`adapters/functions/\`, and API routes also \`adapters/http/\` and \`runtime.ts\``;
     }
     default:

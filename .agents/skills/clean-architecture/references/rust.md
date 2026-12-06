@@ -13,6 +13,7 @@ The layers of `docs/architecture/README.md`, applied to `apps/backend`. Follow t
 - Name a context crate `backend-<context>` (used as `backend_<context>`), so `cargo -p 'backend*'` selects every backend crate.
 - Add each new crate to `members` in the root `Cargo.toml`, and to the backend's `Cargo.toml` as `backend-<context> = { path = "crates/<context>" }`.
 - A context crate never depends on another context crate, or on infrastructure crates: `tonic*`, `prost*`, `sea-orm*`, `sea-query*`, `sqlx*`, `evie-proto`, `tokio*`, `tower*`, `hyper*`, `axum*`, `reqwest*`, `testcontainers*`. They may appear under `[dev-dependencies]`. `moon run root:check-architecture` checks it.
+- tokio counts as infrastructure: the runtime, timers and locks held across `.await` belong to adapters. A use case needs only `std::future`; it gets time from a clock port and does I/O through its driven ports. A short critical section uses `std::sync::Mutex`.
 - The backend's moon tasks run cargo in `apps/backend/` for the `backend` package only. Extending them to `crates/` comes with the first crate (#137, _planned_).
 
 ```toml

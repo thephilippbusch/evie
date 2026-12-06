@@ -24,15 +24,15 @@ src/server/
         └── http/createEventApi.ts         # driving: the effect POST /api/v1/events runs
 ```
 
-| Folder                                   | May import                                                                                                                                                                        |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kernel/`                                | `effect`                                                                                                                                                                          |
-| `<context>/domain/`                      | its own `domain/`, `kernel/`, `effect`                                                                                                                                            |
-| `<context>/application/`                 | its own `domain/` and `application/`, `kernel/`, `effect`                                                                                                                         |
-| `<context>/adapters/`                    | its own context, `kernel/`, `platform/`, `runtime.ts`, any package                                                                                                                |
-| `platform/`                              | `platform/`, `kernel/`, any package; never a context                                                                                                                              |
-| `runtime.ts`                             | anything                                                                                                                                                                          |
-| UI (`src/routes/`, `src/components/`, …) | server functions in `adapters/functions/`; API routes also `adapters/http/` and `runtime.ts`; types only (`import type`) from `application/`, `kernel/` and `adapters/functions/` |
+| Folder                                   | May import                                                                                                                                                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kernel/`                                | `effect`                                                                                                                                                                                                       |
+| `<context>/domain/`                      | its own `domain/`, `kernel/`, `effect`                                                                                                                                                                         |
+| `<context>/application/`                 | its own `domain/` and `application/`, `kernel/`, `effect`                                                                                                                                                      |
+| `<context>/adapters/`                    | its own context, `kernel/`, `platform/`, `runtime.ts`, any package                                                                                                                                             |
+| `platform/`                              | `platform/`, `kernel/`, any package; never a context                                                                                                                                                           |
+| `runtime.ts`                             | anything                                                                                                                                                                                                       |
+| UI (`src/routes/`, `src/components/`, …) | routes and stores: server functions in `adapters/functions/`; API routes also `adapters/http/` and `runtime.ts`; everyone: types only (`import type`) from `application/`, `kernel/` and `adapters/functions/` |
 
 `moon run root:check-architecture` checks this table. Contexts never import each other.
 
