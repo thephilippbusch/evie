@@ -33,15 +33,15 @@ Rules of thumb:
 
 Flag it in the PR or the issue, with the evidence, when you see one of these:
 
-| Signal                                                                                   | Likely cause                                                                                  |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| One word means two things inside one context ("invitation" for a household and an event) | two contexts share one                                                                        |
-| A use case must change entities of two contexts in one transaction                       | the rule that ties them sits on the wrong side, or they are one context                       |
-| A context holds another context's entity, or reads its table                             | a missing port, or a missing ID reference                                                     |
-| Two contexts call each other through ports (a cycle)                                     | the boundary cuts through one context                                                         |
-| A port between two contexts is chatty: many calls per use case, or it only forwards data | the data lives in the wrong context                                                           |
-| A context copies another's data and has to keep it in sync on every change               | a copy where a reference was needed; an intended snapshot is fine, if the context map says so |
-| The kernel grows rules or use cases                                                      | a context in disguise                                                                         |
+| Signal                                                                                                                                          | Likely cause                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| One word means two things inside one context ("invitation" for a household and an event), or its `CONTEXT.md` glossary needs two entries for it | two contexts share one                                                                        |
+| A use case must change entities of two contexts in one transaction                                                                              | the rule that ties them sits on the wrong side, or they are one context                       |
+| A context holds another context's entity, or reads its table                                                                                    | a missing port, or a missing ID reference                                                     |
+| Two contexts call each other through ports (a cycle)                                                                                            | the boundary cuts through one context                                                         |
+| A port between two contexts is chatty: many calls per use case, or it only forwards data                                                        | the data lives in the wrong context                                                           |
+| A context copies another's data and has to keep it in sync on every change                                                                      | a copy where a reference was needed; an intended snapshot is fine, if the context map says so |
+| The kernel grows rules or use cases                                                                                                             | a context in disguise                                                                         |
 
 ## Too coarse: split
 
@@ -52,7 +52,7 @@ A context is too coarse when:
 - different roles change different parts of it, for different reasons;
 - most features touch only one part of it, and its crate or folder keeps growing.
 
-Split it along the clusters. Each part gets its own language, tables and ports, and the context map changes in the same PR.
+Split it along the clusters. Each part gets its own language, tables and ports: split the `CONTEXT.md` with them, and change the context map in the same PR.
 
 ## Too sparse: merge
 
@@ -63,10 +63,12 @@ A context is too sparse when:
 - its ports only forward data to one other context;
 - it needs one transaction together with another context to stay valid.
 
-Merge it into the context it always changes with, and update the context map in the same PR.
+Merge it into the context it always changes with, merge its `CONTEXT.md` glossary into that context's, and update the context map in the same PR.
 
 ## Changing the map
 
 - A new context, a split, a merge or a move of an entity changes [context-map.md](context-map.md) in the same PR as the code.
+- A new context gets a `CONTEXT.md` next to its code, from the [template](../templates/context.md): two or three sentences on what it covers, and the glossary of its words. A feature that brings a new word adds it to the glossary.
+- A new BFF context also gets its override in the root `biome.json`, which keeps other contexts out of it (see [Enforcement](README.md#enforcement)).
 - A change that moves tables between contexts, or reverses an earlier cut, also gets an ADR in `docs/adr/`.
 - When in doubt, start in the existing context, and flag the signal you see. Splitting later is cheaper than merging two contexts that grew apart.

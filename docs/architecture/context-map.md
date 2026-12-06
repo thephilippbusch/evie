@@ -1,6 +1,6 @@
 # Context map
 
-evie's bounded contexts in the backend: what each one owns, its language, and how they relate. Each context becomes a crate in `apps/backend/crates/` with the first feature that needs it. Draw and change boundaries with [domain-boundaries.md](domain-boundaries.md); [ADR 0002](../adr/0002-bounded-contexts.md) records why evie splits into contexts.
+evie's bounded contexts in the backend: what each one owns, its draft language, and how they relate. Each context becomes a crate in `apps/backend/crates/` with the first feature that needs it. Draw and change boundaries with [domain-boundaries.md](domain-boundaries.md); [ADR 0002](../adr/0002-bounded-contexts.md) records why evie splits into contexts.
 
 Status: draft. The contexts follow the milestones up to v2; none exists in code yet.
 
@@ -23,7 +23,7 @@ Sign-up, sign-in and sessions are not a context. BetterAuth handles them in the 
 
 ## Language
 
-The words each context uses, with the meaning they have there. A word that means something else in another context is listed in both.
+Each context keeps its language in its own `CONTEXT.md`, next to its code (see the [template](../templates/context.md)). None exists yet, so this table holds the draft words of each context, with the meaning they have there. Creating a context moves its words into its `CONTEXT.md`, and its row here becomes a link to that file. A word that means something else in another context is listed in both.
 
 | Context          | Words                                                                                                                                                                                                                            |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

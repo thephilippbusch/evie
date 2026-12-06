@@ -1,6 +1,6 @@
 # Architecture glossary
 
-The terms of evie's architecture. They describe how code is built, not what evie does. evie's domain language (event, activity, host, household, booking) lives in the [context map](context-map.md).
+The terms of evie's architecture. They describe how code is built, not what evie does. evie's domain language (event, activity, host, household, booking) lives in the `CONTEXT.md` of each bounded context ([template](../templates/context.md)); the [context map](context-map.md) holds the draft words of contexts that don't exist in code yet.
 
 When an architecture term and a domain word sound alike, the architecture term gets a qualifier: "domain entity", "use case", "driven port". A bare "event" is always the domain's event, and a bare "service" names a backend gRPC service.
 
@@ -9,7 +9,7 @@ When an architecture term and a domain word sound alike, the architecture term g
 | Term                 | Meaning                                                                                                                                                            | Not to be confused with                                                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | **Bounded context**  | A part of the domain with its own language, rules and data, such as `events` or `households`. In the backend it's a crate; in the BFF, a folder in `src/server/`.  | a single domain entity; a context holds one or more ([domain-boundaries.md](domain-boundaries.md)) |
-| **Context map**      | The list of bounded contexts, their language and how they relate: [context-map.md](context-map.md).                                                                |                                                                                                    |
+| **Context map**      | The list of bounded contexts, what they own and how they relate: [context-map.md](context-map.md). Each context's words are in its `CONTEXT.md`.                   |                                                                                                    |
 | **Shared kernel**    | The small set of types every context may use: IDs such as `UserId`, the `Actor`, time. `apps/backend/crates/core` in the backend, `src/server/kernel/` in the BFF. | a place for shared logic; the kernel holds types, not use cases                                    |
 | **Layer**            | One of the four rings: domain, application, interface adapters, infrastructure. Dependencies point inwards only.                                                   | a moon `layer` (`application`, `library`, `tool`), which ranks projects, not code                  |
 | **Dependency rule**  | Code only imports layers inside its own; never outwards, never into another context.                                                                               |                                                                                                    |

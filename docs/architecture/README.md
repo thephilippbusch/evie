@@ -7,7 +7,8 @@ The backend and the BFF follow a clean, hexagonal architecture, split into bound
 | this file                                    | the layers, the dependency rule, and where each layer lives |
 | [glossary.md](glossary.md)                   | the architecture terms, kept apart from the domain language |
 | [domain-boundaries.md](domain-boundaries.md) | drawing a bounded context, and when to split or merge one   |
-| [context-map.md](context-map.md)             | evie's bounded contexts, their language and how they relate |
+| [context-map.md](context-map.md)             | evie's bounded contexts, what they own and how they relate  |
+| `<context>/CONTEXT.md`                       | one context's description and the glossary of its words     |
 
 ## Scope
 
@@ -74,7 +75,9 @@ One crate per bounded context, plus the kernel, holds the domain and application
 apps/backend/
 ├── crates/
 │   ├── core/                    # backend-core: the shared kernel
+│   ├── deny.toml                # cargo-deny: no infrastructure crate in the crates here
 │   └── <context>/               # backend-<context>: one bounded context
+│       ├── CONTEXT.md           # the description and glossary of the context
 │       └── src/
 │           ├── lib.rs
 │           ├── domain.rs        # re-exports the domain
@@ -107,6 +110,7 @@ apps/frontend/src/server/
 │                                #   apiResponse, auth (BetterAuth)
 ├── runtime.ts                   # the composition root: appRuntime over every layer
 └── <context>/
+    ├── CONTEXT.md               # the description and glossary of the context
     ├── domain/                  # orchestration entities and rules; optional
     ├── application/
     │   ├── ports/               # inbound ports with their DTOs, driven ports
@@ -149,5 +153,21 @@ Each arrow that crosses a layer maps the data into the next layer's type. Result
 
 ## Enforcement
 
-- `moon run root:check-architecture` fails on an import against the dependency rule or between contexts, in Rust crates and in the BFF. CI runs it.
-- The `review-architecture` skill checks what the script can't: leaked entities or transport types, use cases without an inbound port, and doubtful boundaries.
+CI runs both checks; each also runs in its project's `check` task.
+
+- **BFF: Biome.** `moon run frontend:lint` runs the GritQL plugins in [`biome/plugins/`](../../biome/plugins), one per folder. They check:
+  - the imports of each layer, the kernel and `platform/`;
+  - that server code never imports the UI;
+  - that the UI and routes reach the BFF only through its driving adapters;
+  - that no import uses `../`, so every import names where it points.
+
+  Each BFF context also gets an override in the root `biome.json` that keeps other contexts out of it. The `clean-architecture` skill has the snippet to copy.
+- **Backend: cargo-deny.** `moon run backend:check-architecture` runs cargo-deny with [`apps/backend/crates/deny.toml`](../../apps/backend/crates/deny.toml) on each context crate and the kernel. No infrastructure crate is allowed, not even through another crate. A jq filter on `cargo metadata` checks that a context crate depends on no workspace crate but the kernel.
+- **Review.** The `review-architecture` skill checks what the tools can't see:
+  - a domain module that uses its application layer;
+  - a context's adapters in the app crate that use another context's adapters;
+  - a file in `src/server/` outside a layer folder;
+  - a component that imports a value, not a type, from `application/`;
+  - leaked entities or transport types;
+  - use cases without an inbound port;
+  - doubtful boundaries.
