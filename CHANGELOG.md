@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/thephilippbusch/evie/compare/v0.1.0...v0.2.0) (2026-12-06)
+
+
+### Features
+
+* release the frontend and backend with the repository version ([#134](https://github.com/thephilippbusch/evie/issues/134)) ([b2ac8fd](https://github.com/thephilippbusch/evie/commit/b2ac8fd8ee83df499b094bd2fd8a48daea3a570c))
+
 ## 0.1.0 (2026-11-10)
 
 The development setup ([milestone v0.1](https://github.com/thephilippbusch/evie/milestone/1)). Agents and people share documented conventions, skills and guardrails, and every release is versioned, tagged and changelogged automatically.

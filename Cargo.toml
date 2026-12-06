@@ -6,6 +6,6 @@ members = ["apps/backend", "libs/domain-migrations", "libs/proto", "tools/proto-
 
 [workspace.package]
 # Written by release-please on every release; see release-please-config.json.
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 publish = false
