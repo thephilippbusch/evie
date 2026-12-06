@@ -1,0 +1,25 @@
+# A proto plugin for cargo-deny, which proto has no built-in plugin for. It
+# downloads the prebuilt binary from the GitHub release.
+name = "cargo-deny"
+type = "cli"
+
+[resolve]
+git-url = "https://github.com/EmbarkStudios/cargo-deny"
+
+[platform.macos]
+archive-prefix = "cargo-deny-{version}-{arch}-apple-darwin"
+download-file = "cargo-deny-{version}-{arch}-apple-darwin.tar.gz"
+checksum-file = "cargo-deny-{version}-{arch}-apple-darwin.tar.gz.sha256"
+
+[platform.linux]
+archive-prefix = "cargo-deny-{version}-{arch}-unknown-linux-musl"
+download-file = "cargo-deny-{version}-{arch}-unknown-linux-musl.tar.gz"
+checksum-file = "cargo-deny-{version}-{arch}-unknown-linux-musl.tar.gz.sha256"
+
+[install]
+download-url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/{version}/{download_file}"
+checksum-url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/{version}/{checksum_file}"
+
+[install.exes.cargo-deny]
+exe-path = "cargo-deny"
+primary = true

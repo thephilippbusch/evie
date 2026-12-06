@@ -23,6 +23,7 @@ fileGroups:
     - 'package.json'
     - 'bun.lock'
     - 'biome.json'
+    - 'biome/**/*'
     - 'tsconfig.base.json'
 
 tasks:
@@ -105,6 +106,7 @@ tasks:
     type: 'test'
     inputs:
       - '@group(scripts)'
-      # The hook and format tests read these.
+      # The hook, format and crate tests read these.
       - '.claude/hooks/protected-paths.txt'
       - '.prototools'
+      - 'apps/backend/crates/deny.toml'
