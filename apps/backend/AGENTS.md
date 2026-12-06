@@ -34,22 +34,24 @@ The workspace files live at the repository root: `Cargo.toml`, `Cargo.lock` and 
 
 ## Commands
 
-The tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared by every Rust crate.
+The tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared by every Rust crate, and `docker/build` and `docker/up` from [`.moon/tasks/docker.yml`](../../.moon/tasks/docker.yml), shared by every app.
 
-| Command                   | What it does                                                                      |
-| ------------------------- | --------------------------------------------------------------------------------- |
-| `moon run backend:build`  | Compile the crate                                                                 |
-| `moon run backend:lint`   | Lint with clippy                                                                  |
-| `moon run backend:check`  | Run `lint` (clippy also checks the types), then check the formatting with rustfmt |
-| `moon run backend:test`   | Run the unit and integration tests; Docker must run for the PostgreSQL container  |
-| `moon run backend:format` | Format the crate with rustfmt                                                     |
+| Command                         | What it does                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `moon run backend:build`        | Compile the crate                                                                 |
+| `moon run backend:lint`         | Lint with clippy                                                                  |
+| `moon run backend:check`        | Run `lint` (clippy also checks the types), then check the formatting with rustfmt |
+| `moon run backend:test`         | Run the unit and integration tests; Docker must run for the PostgreSQL container  |
+| `moon run backend:format`       | Format the crate with rustfmt                                                     |
+| `moon run backend:docker/build` | Build the `backend` and `migrate` Docker images                                   |
+| `moon run backend:docker/up`    | Start PostgreSQL, Mailpit, the migrations and the backend in Docker               |
 
 ## Local rules
 
 - Follow the `rust-conventions` skill.
 - Add or change an RPC end to end with the `grpc-e2e` skill.
 - Run the backend locally with `cargo run` in `apps/backend/`, with `DATABASE_URL` set. Apply the migrations first with `moon run domain-migrations:migrate`.
-- Or run the whole stack with `docker compose up` at the repository root. Its `migrate` service applies the migrations, then the backend starts on the stack's network only, with no host port.
-- The root `Dockerfile` builds the images: `docker build --target backend .` for the backend, `--target migrate` for the one-shot migrations, both from the repository root. They are built from a moon scaffold: keep `dependsOn` in `moon.yml` complete, since `moon docker scaffold` copies only the sources of the backend and its `dependsOn`.
+- Or run it in Docker with `moon run backend:docker/up`, or the whole stack with `docker compose --profile '*' up` at the repository root. The `migrate` service applies the migrations, then the backend starts on the stack's network only, with no host port.
+- The root `Dockerfile` builds the images: the `backend` target for the backend and `migrate` for the one-shot migrations, both in the `backend` profile of `compose.yaml` and the `backend` group of `docker-bake.hcl`: `docker buildx bake backend` builds both. They are built from a moon scaffold: keep `dependsOn` in `moon.yml` complete, since `moon docker scaffold` copies only the sources of the backend and its `dependsOn`.
 - Integration tests start PostgreSQL with `testcontainers`. Use the same image tag as `libs/domain-migrations/tests/migrate.rs`.
 - Add crates with `cargo add <crate>` inside `apps/backend/`. Commit `Cargo.lock`, since every task runs with `--locked`.

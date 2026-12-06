@@ -57,7 +57,7 @@ let _ = tracing_subscriber::fmt()
 
 - Log the `tonic::Status` in full: `status.code()`, `status.message()` and `status.metadata()`.
 - Reproduce in an integration test that starts the service in-process and calls it through the generated client. That rules out the BFF.
-- Against the local stack (`docker compose up`), `grpcurl` can call a method directly if the server has reflection enabled.
+- Against the local stack (`docker compose --profile '*' up`), `grpcurl` can call a method directly if the server has reflection enabled.
 
 ## Database (SeaORM)
 
