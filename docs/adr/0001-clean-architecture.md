@@ -5,23 +5,11 @@
 
 ## Context
 
-evie is built feature by feature over many versions, from accounts and events to accommodations and rides. Most features run through two server-side apps:
+evie is built feature by feature over many versions, from accounts and events to accommodations and rides. Most features run through two server-side apps: the Rust gRPC backend, which owns the domain data in PostgreSQL, and the BFF, the SolidStart server that calls the backend and serves both the web app and the mobile apps' HTTP API.
 
-- the Rust gRPC backend, which owns the domain data in PostgreSQL through SeaORM;
-- the BFF, the SolidStart server that calls the backend over Connect and serves the web app through server functions and the mobile apps through an HTTP API.
+The project is meant to live long, but its stack (Tonic, SeaORM, Connect, SolidStart) was chosen before most features exist, and it will likely outlive some of these choices. The same logic is already reached through more than one entry point, server functions and the HTTP API, and more may follow. People and coding agents both write the code, and every change lands through a review. Agents follow written rules and checks rather than habits, and reviewers need changes whose parts sit in predictable places.
 
-Several conditions shape how this code is structured:
-
-- **Long life, early technology choices.** The stack (Tonic, SeaORM, Connect, SolidStart, BetterAuth) was picked at the start of the project, before most features exist. The project will outlive some of these choices.
-- **Several entry points.** The same logic is already reached in more than one way, through server functions and the HTTP API, and more are likely, such as other protocols or background jobs.
-- **Many authors.** People and coding agents both write the code. Agents follow written rules and checks, so a structure that exists only as a habit is not enough.
-- **Review as the main safeguard.** Every change lands through a PR. A change is easier to review when its parts sit in predictable places with narrow interfaces.
-
-The options were:
-
-- a feature-based layout with no fixed layers, where each feature organises itself;
-- a classic layered architecture (handlers, services, repositories), where the lower layers depend on the database;
-- a clean, hexagonal architecture, where the domain sits at the center and depends on nothing technical.
+The options were a feature-based layout without fixed layers, a classic layered architecture whose lower layers depend on the database, and a clean, hexagonal architecture that keeps the domain free of any technology.
 
 ## Decision
 
@@ -37,21 +25,10 @@ How the code splits into bounded contexts within these layers is a decision of i
 
 ## Consequences
 
-### Benefits
+Domain and application code no longer know gRPC, SeaORM, Connect or SolidStart, so coupling to technology stays in the adapters. Large changes stay local and reviewable, because each layer has one job and a fixed interface. A database, framework or protocol can change behind an adapter, and a new entry point is a new driving adapter on the existing inbound ports. Domain rules and use cases run in fast tests without a database or a network.
 
-1. **Less coupling.** Domain and application code don't know gRPC, SeaORM, Connect or SolidStart, so technical details can't leak into domain logic.
-2. **Extensibility.** Large changes stay local, reviewable and testable, because each layer has one job and a fixed interface.
-3. **Flexibility.** A database, framework or protocol can change behind an adapter without touching the domain or the use cases. A new entry point, such as an HTTP API next to gRPC, is a new driving adapter on the existing inbound ports.
-4. **Testability.** Domain rules and use cases run in fast tests without a database, a server or a network.
+The trade-offs accepted with it:
 
-### Costs and risks
-
-- **Boilerplate and indirection.** Each use case costs an inbound port, a command or query, a result, the use case itself and mappers in each adapter. A simple read touches many files across two apps. Following a request through the code takes more jumps.
-- **Mapping everywhere.** The same data exists in several shapes: protobuf message, command, domain entity, persistence model and the BFF's port type. A new field has to be threaded through every mapper. Each mapper is a place for bugs and needs tests.
-- **Cost before benefit.** The first features are mostly forms around stored data, with few rules. They pay the full cost while the layers mostly forward data. The benefit shows only as rules, entry points and technology changes pile up.
-- **Thin layers can become ceremony.** When a use case only forwards to a repository, the layers add code without adding meaning. Domain logic can also drift into use cases or adapters, leaving an empty domain behind the structure.
-- **The database is further away.** Repositories hide SQL. Queries that join across aggregates, read models for lists, and transactions over several repositories need their own ports and more design work than a direct query would.
-- **Language costs.** In Rust, use cases generic over port traits lengthen type signatures and compile times. The orphan rule forces mapper functions instead of `From` impls in the app crate. Async trait methods need explicit `Send` bounds. In Effect, every port is a service, and the runtime's layer wiring grows with each use case.
-- **Test doubles drift.** Fakes of driven ports can drift from the real adapters. Driven adapters need their own tests against the real technology to keep the fakes honest.
-- **Learning curve.** Contributors and agents need the vocabulary (port, adapter, DTO, use case) and must place each piece in the right layer. Reviews need that knowledge too, and code-quality reviews must not flag the required ports as abstractions with one user.
-- **Tooling to maintain.** The architecture check has to follow the layout as it changes. It can miss what it doesn't parse, and it can reject code the architecture allows.
+- **Boilerplate and mapping.** Each use case costs an inbound port, its DTOs, the use case and a mapper in each adapter. The same data exists in several shapes, so a new field has to be threaded through all of them.
+- **Cost before benefit.** The first features are mostly forms around stored data. They pay the full cost while the layers mostly forward data, and the structure can turn into ceremony around an empty domain. The benefit only shows as rules, entry points and technology changes accumulate.
+- **The database is further away.** Repositories hide SQL. Queries across aggregates, list views and transactions over several repositories need their own ports and more design than a direct query.

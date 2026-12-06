@@ -7,24 +7,11 @@
 
 [ADR 0001](0001-clean-architecture.md) sets the layers of the backend and the BFF, but not how the domain splits within them.
 
-evie's domain covers several areas that arrive in different milestones, such as households, events and accommodations. They differ in several ways:
+evie's domain covers several areas that arrive in different milestones, such as households, events and accommodations. Each has its own vocabulary, rules and lifecycle, and some words mean different things in different areas: an invitation to a household is not an invitation to an event. Still, the areas depend on each other. Accommodations need an event's dates, and acting on someone's behalf needs their household.
 
-- **Vocabulary.** Each area has its own words. Some words mean different things in different areas: an invitation to a household is not an invitation to an event.
-- **Rules and lifecycle.** Each area has its own rules and lifecycle, and different roles change its data.
-- **Dependencies.** Some areas need facts from others, such as event dates for accommodations, or a household for acting on someone's behalf.
+The code needs a unit that code, tables and tests group around, a clear owner for each piece of data, and a defined way for one area to use another. These boundaries have to be written down, so that people and agents draw them the same way.
 
-Several questions follow:
-
-- what the unit is that code, tables and tests group around;
-- who owns which data;
-- how one part of the domain uses another;
-- where the boundaries are written down, so people and agents draw them the same way.
-
-The options were:
-
-- one domain model shared by the whole app, split only by layer;
-- modules per feature, free to import each other;
-- bounded contexts with their own model and language, which talk only through ports.
+The options were one domain model for the whole app, split only by layer; modules per feature that import each other freely; and bounded contexts, each with its own model and language, that talk only through ports.
 
 ## Decision
 
@@ -39,22 +26,10 @@ The domain splits into bounded contexts. Code groups by bounded context first, t
 
 ## Consequences
 
-### Benefits
+Each context uses its words with one meaning, and each table and rule has one owner, so a change has an obvious home and a review covers less code. A context can change its model without breaking others as long as its inbound ports keep their contract. In the backend, Cargo enforces the boundaries, since a context crate can't use a crate it doesn't depend on.
 
-- **Clear language.** Each context uses its words with one meaning, and the context map documents them.
-- **Clear ownership.** Each table and each rule belongs to one context, so a change has one obvious home.
-- **Independent change.** A context changes its model without breaking others, as long as its inbound ports keep their contract.
-- **Smaller reviews.** A feature mostly touches one context, so a review covers less code.
-- **Compile-time boundaries.** In the backend, Cargo enforces the boundaries, because a context crate can't use a crate it doesn't depend on.
-- **Room to grow.** A context could later move into its own service, because it already talks to others only through ports.
+The trade-offs accepted with it:
 
-### Costs and risks
-
-- **Boundaries drawn early.** Contexts are cut before most of their features exist, with little knowledge of the domain. A wrong cut is expensive to fix later: it moves tables, migrates data and rewrites ports.
-- **Glue for cross-context features.** A feature that spans contexts needs a driven port in one context, an adapter in the app crate and an inbound port in the other. Chatty ports add calls and mapping code.
-- **No shared transactions.** A change that must stay consistent across contexts can't use one database transaction across their repositories. It needs extra design, such as an outbox or eventual consistency.
-- **Duplicated data.** Contexts copy data they need, such as a host location kept as a unit's address. Each copy needs a rule: a snapshot, or kept in sync.
-- **Views across contexts need composing.** A screen that shows data from several contexts has to compose it in the BFF or through a dedicated query port, instead of one join.
-- **Kernel creep.** Shared types attract shared logic, and the kernel can grow into a hidden context that everything depends on.
-- **More crates.** Each context adds a crate, its `Cargo.toml`, workspace entries and wider moon tasks, and lengthens builds.
-- **Judgement calls.** Whether a context is too coarse or too sparse is a matter of judgement, and the guideline's signals need people and agents to recognise them.
+- **Boundaries drawn early.** Contexts are cut before most of their features exist, with little knowledge of the domain. A wrong cut is expensive to fix: it moves tables, migrates data and rewrites ports.
+- **No transactions across contexts.** A change that must stay consistent in two contexts can't share one database transaction. It needs extra design, such as an outbox, and data that a context copies from another needs a rule for when the copy goes stale.
+- **Glue between contexts.** A feature that spans contexts needs a driven port, an adapter and an inbound port, and a screen that shows several contexts composes them in the BFF instead of one join.
