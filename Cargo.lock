@@ -404,7 +404,7 @@ dependencies = [
 
 [[package]]
 name = "backend"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "evie-proto",
@@ -929,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "domain-migrations"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sea-orm-migration",
  "testcontainers-modules",
@@ -995,7 +995,7 @@ dependencies = [
 
 [[package]]
 name = "evie-proto"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "prost",
  "tonic",
@@ -2500,7 +2500,7 @@ dependencies = [
 
 [[package]]
 name = "proto-codegen"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "protox",
