@@ -30,6 +30,18 @@ tasks:
     outputs:
       - '.output'
 
+  check:
+    deps:
+      - '~:check-codegen'
+
+  check-codegen:
+    description: 'Fail when authSchema.ts differs from what codegen generates, or when drizzle/ lacks a migration for it.'
+    command: 'sh scripts/check-codegen.sh'
+    type: 'test'
+    inputs:
+      - '@group(sources)'
+      - '@group(configs)'
+
   codegen:
     description: 'Generate the Drizzle schema of the auth tables, src/server/platform/auth/authSchema.ts, from the BetterAuth config.'
     command: 'sh scripts/generate-auth-schema.sh'
