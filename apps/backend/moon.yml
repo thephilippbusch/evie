@@ -9,7 +9,18 @@ project:
 # Libraries this app uses, so changes to them affect it. The image ships the
 # domain-migrations binary as its `migrate` target, so `moon docker scaffold`
 # needs it here. proto holds the generated gRPC services the backend serves.
-dependsOn: ['domain-migrations', 'proto']
+# entity-codegen generates src/entities from the migrations.
+dependsOn: ['domain-migrations', 'entity-codegen', 'proto']
+
+fileGroups:
+  # What decides the output of codegen: the migrations and the entity-codegen
+  # generator in tools/.
+  entityGenerator:
+    - '/libs/domain-migrations/src/**/*'
+    - '/libs/domain-migrations/Cargo.toml'
+    - '/tools/entity-codegen/src/**/*'
+    - '/tools/entity-codegen/Cargo.toml'
+    - '/Cargo.lock'
 
 # build, lint, check, test and format come from .moon/tasks/rust.yml, and
 # docker/build and docker/up from .moon/tasks/docker.yml.
@@ -28,7 +39,30 @@ tasks:
     options:
       runFromWorkspaceRoot: true
 
-  # The inherited check, plus the architecture check.
+  codegen:
+    description: 'Generate the SeaORM entities in src/entities from the domain migrations; Docker must run for the PostgreSQL container.'
+    command: 'cargo run --locked -p entity-codegen -- apps/backend/src/entities'
+    type: 'run'
+    # Run by hand after a migration change; it rewrites src/entities.
+    inputs: []
+    options:
+      cache: false
+      runInCI: false
+      runFromWorkspaceRoot: true
+
+  check-codegen:
+    description: 'Fail when src/entities differs from what codegen generates from the migrations.'
+    command: 'sh apps/backend/scripts/check-codegen.sh'
+    type: 'test'
+    inputs:
+      - '@group(entityGenerator)'
+      - 'src/entities/**/*'
+      - 'scripts/check-codegen.sh'
+    options:
+      runFromWorkspaceRoot: true
+
+  # The inherited check, plus the architecture and the codegen checks.
   check:
     deps:
       - '~:check-architecture'
+      - '~:check-codegen'
