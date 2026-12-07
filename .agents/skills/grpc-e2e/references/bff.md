@@ -2,7 +2,7 @@
 
 The frontend server calls the backend with [Connect-ES](https://connectrpc.com/docs/node/using-clients) v2 over gRPC, using the protobuf-es v2 code in `@evie/proto`. Build the BFF context with the `clean-architecture` and `effect-service` skills: an inbound port with its result, a driven port for the backend in the context's own words, the use case's layer and a Connect adapter. The adapter calls the RPC, decodes the response into the port's type with `Schema`, and turns status codes into port errors. Protobuf messages never leave it.
 
-The example is ping, in the layout #137 moves the scaffold to: a `system` context in `src/server/system/`. Until then, the scaffold's `PingClient` in `src/server/services/ping/` plays both the port and the adapter.
+The example is ping, the `system` context in `src/server/system/`.
 
 ## First RPC
 

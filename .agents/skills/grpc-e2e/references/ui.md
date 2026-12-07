@@ -2,7 +2,7 @@
 
 The RPC's result reaches people through one use case behind an inbound port, which two driving adapters call with `appRuntime`: a server function for the page, and an API route for the mobile apps. Write them in the shapes the `effect-service` skill gives in `references/runtime.md`. Build the page from `@evie/ui` components; use the `ui-component` skill for any that's missing.
 
-The example is ping, in the `system` context #137 moves the scaffold to. Until then, the scaffold's `pingView.ts`, `getPing.ts` and `pingApi.ts` hold the same logic in the earlier layout.
+The example is ping, the `system` context in `src/server/system/`.
 
 | File (under `apps/frontend/src/`)             | Holds                                                           |
 | --------------------------------------------- | --------------------------------------------------------------- |
