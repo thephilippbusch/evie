@@ -22,3 +22,13 @@ tasks:
       - 'public/**/*'
     outputs:
       - '.output'
+
+  codegen:
+    description: 'Generate the Drizzle schema of the auth tables, src/server/platform/auth/authSchema.ts, from the BetterAuth config.'
+    command: 'sh scripts/generate-auth-schema.sh'
+    type: 'run'
+    # Run by hand after a change to the BetterAuth config; it rewrites the file.
+    inputs: []
+    options:
+      cache: false
+      runInCI: false

@@ -15,5 +15,4 @@ CHANGELOG.md                    Owned by release-please, which writes it from th
 
 # Generated code. Change the source and run `moon run :codegen`.
 libs/proto/gen/                 Generated from the protobuf definitions. Change the .proto file in libs/proto/definitions/ and run `moon run proto:codegen`.
-# Add the BetterAuth Drizzle schema once it exists, for example:
-# apps/frontend/src/**/auth-schema.ts Generated BetterAuth Drizzle schema. Change the BetterAuth config and run `moon run :codegen`.
+apps/frontend/src/server/platform/auth/authSchema.ts   Generated from the BetterAuth config. Change apps/frontend/src/server/platform/auth/betterAuth.ts and run `moon run frontend:codegen`.
