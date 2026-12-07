@@ -1,5 +1,5 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@evie/ui/card";
-import type { PingView } from "~/server/services/ping/pingView";
+import type { PingResult } from "~/server/system/application/ports/getPing";
 
 /** The texts of the backend status, in the reader's language. */
 export type PingStatusTexts = {
@@ -9,7 +9,7 @@ export type PingStatusTexts = {
 };
 
 type PingStatusProps = {
-  readonly view: PingView;
+  readonly view: PingResult;
   readonly texts: PingStatusTexts;
 };
 

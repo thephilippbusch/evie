@@ -131,6 +131,29 @@
       }
     },
     {
+      "includes": ["apps/frontend/src/server/system/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [{
+                  "group": [
+                    "~/server/*/**",
+                    "!~/server/system/**",
+                    "!~/server/kernel/**",
+                    "!~/server/platform/**"
+                  ],
+                  "message": "Contexts talk only through ports; see docs/architecture/README.md."
+                }]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "libs/proto/gen/**"
       ],
