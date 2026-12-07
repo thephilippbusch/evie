@@ -407,6 +407,7 @@ name = "backend"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "backend-core",
  "evie-proto",
  "sea-orm",
  "testcontainers-modules",
@@ -418,6 +419,10 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
 ]
+
+[[package]]
+name = "backend-core"
+version = "0.2.0"
 
 [[package]]
 name = "base64"
