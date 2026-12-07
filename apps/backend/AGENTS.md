@@ -59,7 +59,7 @@ The tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared
 
 - Put code in its bounded context and layer with the `clean-architecture` skill; `moon run backend:check-architecture` checks the crates' dependencies with cargo-deny; it is part of `backend:check`. Follow the `rust-conventions` skill for style.
 - Add or change an RPC end to end with the `grpc-e2e` skill.
-- Run the backend locally with `cargo run` in `apps/backend/`, with `DATABASE_URL` set. Apply the migrations first with `moon run domain-migrations:migrate`.
+- Run the backend locally with `cargo run` in `apps/backend/`, with `DATABASE_URL` set. Apply the migrations first with `moon run :migrate`, with `AUTH_DATABASE_URL` set too.
 - Or run it in Docker with `moon run backend:docker/up`, or the whole stack with `docker compose --profile '*' up` at the repository root. The `migrate` service applies the migrations, then the backend starts on the stack's network only, with no host port.
 - The root `Dockerfile` builds the images: the `backend` target for the backend and `migrate` for the one-shot migrations, both in the `backend` profile of `compose.yaml` and the `backend` group of `docker-bake.hcl`: `docker buildx bake backend` builds both. They are built from a moon scaffold: keep `dependsOn` in `moon.yml` complete, since `moon docker scaffold` copies only the sources of the backend and its `dependsOn`.
 - Integration tests start PostgreSQL with `testcontainers`. Use the same image tag as `libs/domain-migrations/tests/migrate.rs`.

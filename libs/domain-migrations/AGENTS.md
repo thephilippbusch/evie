@@ -3,7 +3,7 @@
 ## Purpose
 
 SeaORM migrations for evie's domain schema, owned by SeaORM. The `auth` schema belongs to Drizzle in the frontend; no migration here touches it.
-The backend never migrates on start: it must run and report its health while PostgreSQL is down. The `migrate` task applies the pending migrations.
+The backend never migrates on start: it must run and report its health while PostgreSQL is down. The `migrate` task applies the pending migrations, after the auth migrations of the frontend, so every way to migrate applies both schemas in the same order.
 
 ## Structure
 
@@ -18,14 +18,14 @@ The backend never migrates on start: it must run and report its health while Pos
 
 `migrate` is defined in [`moon.yml`](moon.yml); the other tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared by every Rust crate.
 
-| Command                              | What it does                                                                        |
-| ------------------------------------ | ----------------------------------------------------------------------------------- |
-| `moon run domain-migrations:migrate` | Apply the pending migrations to the database in `DATABASE_URL`                      |
-| `moon run domain-migrations:build`   | Compile the crate                                                                   |
-| `moon run domain-migrations:lint`    | Lint with clippy                                                                    |
-| `moon run domain-migrations:check`   | Run `lint` (clippy also checks the types), then check the formatting with rustfmt   |
-| `moon run domain-migrations:test`    | Run the tests; they start PostgreSQL with testcontainers, so Docker must be running |
-| `moon run domain-migrations:format`  | Format the crate with rustfmt                                                       |
+| Command                              | What it does                                                                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moon run domain-migrations:migrate` | Apply the pending auth migrations (`frontend:migrate`, with `AUTH_DATABASE_URL`), then the domain migrations to the database in `DATABASE_URL` |
+| `moon run domain-migrations:build`   | Compile the crate                                                                                                                              |
+| `moon run domain-migrations:lint`    | Lint with clippy                                                                                                                               |
+| `moon run domain-migrations:check`   | Run `lint` (clippy also checks the types), then check the formatting with rustfmt                                                              |
+| `moon run domain-migrations:test`    | Run the tests; they start PostgreSQL with testcontainers, so Docker must be running                                                            |
+| `moon run domain-migrations:format`  | Format the crate with rustfmt                                                                                                                  |
 
 For other CLI commands, run it from `libs/domain-migrations/`, e.g. `cargo run -- status` or `cargo run -- down`.
 

@@ -21,8 +21,8 @@ Not for the `auth` schema: Drizzle in the frontend owns it.
 3. Register it in `libs/domain-migrations/src/lib.rs`: a `mod <name>;` line, and `Box::new(<name>::Migration)` as the last entry of `Migrator::migrations`.
 4. Extend `libs/domain-migrations/tests/migrate.rs` with [references/testing.md](references/testing.md).
 5. Check with `moon run domain-migrations:check domain-migrations:test`. The tests start PostgreSQL with testcontainers, so Docker must run. Use the `moon-run` skill.
-6. Apply it to your local database: `moon run domain-migrations:migrate`, with `DATABASE_URL` set in the environment.
-7. Check `down` against the same database: in `libs/domain-migrations/`, run `cargo run -- down`, then `moon run domain-migrations:migrate` again.
+6. Apply it to your local database: `moon run :migrate`, with `DATABASE_URL` and `AUTH_DATABASE_URL` set in the environment. It applies the auth migrations first.
+7. Check `down` against the same database: in `libs/domain-migrations/`, run `cargo run -- down`, then `moon run :migrate` again.
 8. If the backend reads or writes the table, follow [references/entity.md](references/entity.md).
 
 ## Schema conventions
