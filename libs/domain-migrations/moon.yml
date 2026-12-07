@@ -12,9 +12,13 @@ dependsOn: []
 # build, lint, check, test and format come from .moon/tasks/rust.yml.
 tasks:
   migrate:
-    description: 'Apply the pending migrations to the database in DATABASE_URL.'
+    description: 'Apply the pending auth migrations, then the domain migrations to the database in DATABASE_URL.'
     command: 'cargo run --locked -- up'
     type: 'run'
+    # The auth migrations run first, so every way to migrate applies both
+    # schemas in the same order: `moon run :migrate` and this task alone.
+    deps:
+      - 'frontend:migrate'
     inputs:
       - '@group(sources)'
       - '@group(manifests)'

@@ -9,6 +9,13 @@ project:
 # Libraries this app uses, so changes to them affect it.
 dependsOn: ['proto', 'ui']
 
+# Added to the `sources` group of .moon/tasks/typescript.yml, so lint, check,
+# typecheck and test also cover the scripts and the auth migrations.
+fileGroups:
+  sources:
+    - 'scripts/**/*'
+    - 'drizzle/**/*'
+
 # lint, check, typecheck, test and format come from .moon/tasks/typescript.yml,
 # and docker/build and docker/up from .moon/tasks/docker.yml.
 tasks:
@@ -32,3 +39,23 @@ tasks:
     options:
       cache: false
       runInCI: false
+
+  generate-migration:
+    description: 'Generate a Drizzle migration in drizzle/ from the changes to authSchema.ts. Name it with `-- --name <name>`.'
+    command: 'drizzle-kit generate'
+    type: 'run'
+    inputs: []
+    options:
+      cache: false
+      runInCI: false
+
+  migrate:
+    description: 'Apply the pending auth migrations in drizzle/ to the database in AUTH_DATABASE_URL.'
+    command: 'bun scripts/migrateAuth.ts'
+    type: 'run'
+    inputs: []
+    options:
+      # The result depends on the database, not only on the inputs.
+      cache: false
+      runInCI: false
+      outputStyle: 'stream'
