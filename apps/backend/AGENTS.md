@@ -33,12 +33,12 @@ The layers and contexts follow [`docs/architecture/`](../../docs/architecture/RE
 
 ## Configuration
 
-| Variable       | Default           | Meaning                                                               |
-| -------------- | ----------------- | --------------------------------------------------------------------- |
-| `DATABASE_URL` | required          | PostgreSQL URL, e.g. `postgres://user:pass@localhost/evie`            |
-| `GRPC_ADDR`    | `127.0.0.1:50051` | Address the gRPC server listens on; containers set `0.0.0.0:50051`    |
-| `LOG_FORMAT`   | `json`            | `json` for one object per line, `pretty` for local reading            |
-| `RUST_LOG`     | `info`            | Log filter, e.g. `backend=debug,info`; an invalid one stops the start |
+| Variable       | Default           | Meaning                                                                                                        |
+| -------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | required          | PostgreSQL URL as `evie_backend`, e.g. `postgres://evie_backend:evie_backend@127.0.0.1:5432/evie` in local dev |
+| `GRPC_ADDR`    | `127.0.0.1:50051` | Address the gRPC server listens on; containers set `0.0.0.0:50051`                                             |
+| `LOG_FORMAT`   | `json`            | `json` for one object per line, `pretty` for local reading                                                     |
+| `RUST_LOG`     | `info`            | Log filter, e.g. `backend=debug,info`; an invalid one stops the start                                          |
 
 ## Commands
 
