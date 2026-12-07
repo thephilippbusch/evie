@@ -958,6 +958,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "entity-codegen"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "domain-migrations",
+ "sea-orm",
+ "sea-orm-cli",
+ "testcontainers-modules",
+ "tokio",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2938,12 +2951,29 @@ dependencies = [
  "glob",
  "indoc",
  "regex",
+ "sea-orm-codegen",
  "sea-schema",
  "sqlx",
  "tokio",
  "tracing",
  "tracing-subscriber",
  "url",
+]
+
+[[package]]
+name = "sea-orm-codegen"
+version = "2.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1419e7cb642571df02f711b0016044adfe455d85ef405c27d22eb0f54a7204b7"
+dependencies = [
+ "heck 0.5.0",
+ "pluralizer",
+ "prettyplease 0.2.37",
+ "proc-macro2",
+ "quote",
+ "sea-query",
+ "syn 2.0.119",
+ "tracing",
 ]
 
 [[package]]
