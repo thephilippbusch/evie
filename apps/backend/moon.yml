@@ -13,4 +13,22 @@ dependsOn: ['domain-migrations', 'proto']
 
 # build, lint, check, test and format come from .moon/tasks/rust.yml, and
 # docker/build and docker/up from .moon/tasks/docker.yml.
-tasks: {}
+tasks:
+  check-architecture:
+    description: 'Check with cargo-deny that the context crates and the kernel in crates/ depend on no infrastructure crate and no other context.'
+    command: 'sh scripts/check-crate-boundaries.sh'
+    type: 'test'
+    inputs:
+      - 'crates/**/Cargo.toml'
+      - 'crates/deny.toml'
+      - '/Cargo.toml'
+      - '/Cargo.lock'
+      - '/.prototools'
+      - '/scripts/check-crate-boundaries.sh'
+    options:
+      runFromWorkspaceRoot: true
+
+  # The inherited check, plus the architecture check.
+  check:
+    deps:
+      - '~:check-architecture'

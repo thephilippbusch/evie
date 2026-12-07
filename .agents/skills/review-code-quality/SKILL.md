@@ -35,7 +35,7 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 **Conventions**
 
 - Rust code follows `rust-conventions`: one `thiserror` enum per domain module, no `unwrap` outside tests and startup, `name.rs` instead of `mod.rs`, no blocking calls in async code, timeouts on outbound calls.
-- TypeScript code follows `typescript-conventions`: server code, UI and routes in their own folders with a folder per feature inside, named exports, no barrel files, camelCase files with PascalCase component files and kebab-case route files, string literal unions instead of `enum`, exhaustive `switch`, no `as` on external data.
+- TypeScript code follows `typescript-conventions`: server code, UI and routes in their own folders, server code by bounded context and layer and the UI with a folder per feature, named exports, no barrel files, camelCase files with PascalCase component files and kebab-case route files, string literal unions instead of `enum`, exhaustive `switch`, no `as` on external data.
 - Cite the convention in `problem`, e.g. "`rust-conventions`, Errors: …".
 
 **Duplication**
@@ -61,7 +61,7 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 
 **Complexity**
 
-- No abstraction with one user and no second one in sight: generic types, traits, config options or layers that the change doesn't need.
+- No abstraction with one user and no second one in sight: generic types, traits, config options or layers that the change doesn't need. The ports, DTOs, mappers and layers that `docs/architecture/` requires are not such abstractions, even with one adapter; don't flag them.
 - Functions do one thing. Deep nesting, long parameter lists and boolean flag parameters are a sign to split.
 - Comments say why, not what, as the `writing-style` skill says for code comments.
 

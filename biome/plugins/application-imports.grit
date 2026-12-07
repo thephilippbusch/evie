@@ -1,0 +1,23 @@
+// A context's application layer uses only effect, the kernel, and domain and
+// application code. An import of another context is caught by that context's
+// override in biome.json. See docs/architecture/README.md.
+
+pattern import_source($source) {
+  or {
+    `import $_ from $source`,
+    `import $source`,
+    `import($source)`,
+    `export { $_ } from $source`,
+    `export type { $_ } from $source`,
+    `export * from $source`,
+    `export * as $_ from $source`
+  }
+}
+
+import_source($source) where {
+  not $source <: r"['\"](?:effect(?:/.*)?|bun:test|\./.*|~/server/kernel/.*|~/server/[^/]+/(?:domain|application)/.*)['\"]",
+  register_diagnostic(
+    span = $source,
+    message = "The application layer imports only `effect`, the kernel, the domain and the application; adapters and `platform/` sit outside it."
+  )
+}

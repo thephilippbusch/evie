@@ -2,7 +2,7 @@
 
 ## Roles first, then features
 
-An app's `src/` splits by role: server code, UI and routing never share a folder. Inside each role, one folder per feature.
+An app's `src/` splits by role: server code, UI and routing never share a folder. The UI folders hold one folder per feature. `server/` holds one folder per bounded context, with its layers inside, as the `clean-architecture` skill lays out.
 
 ```text
 src/
@@ -10,7 +10,7 @@ src/
 │   ├── events/
 │   │   └── [eventId].tsx           # page: loads with a server function, renders components
 │   └── api/v1/
-│       └── events/[eventId].ts     # API route for the mobile apps: runs a server/api effect
+│       └── events/[eventId].ts     # API route for the mobile apps: runs an adapters/http effect
 ├── layouts/
 │   └── AppShell.tsx                # layouts around pages
 ├── components/                     # Solid components, grouped by feature
@@ -21,26 +21,31 @@ src/
 ├── contexts/                       # context providers
 ├── primitives/                     # reactive create* helpers, Solid's hooks
 ├── server/                         # all logic; runs only on the server
-│   ├── functions/events/getEvent.ts      # server functions (query, action)
-│   ├── services/events/events.ts         # Effect services and the feature's effects
-│   ├── services/events/events.test.ts
-│   ├── api/events/eventApi.ts            # the effect an API route runs
-│   ├── backend/                          # gRPC plumbing every client service shares
-│   └── runtime.ts                        # appRuntime
+│   ├── kernel/                           # types every context shares
+│   ├── platform/                         # transport, callBackend, apiResponse, auth
+│   ├── events/                           # one bounded context
+│   │   ├── domain/                       # orchestration entities and rules
+│   │   ├── application/ports/getEvent.ts # inbound port, its query and result
+│   │   ├── application/getEvent.ts       # the use case's Layer
+│   │   ├── application/getEvent.test.ts
+│   │   ├── adapters/backend/             # Connect clients
+│   │   ├── adapters/functions/getEvent.ts  # server functions (query, action)
+│   │   └── adapters/http/getEventApi.ts  # the effect an API route runs
+│   └── runtime.ts                        # appRuntime, the composition root
 └── lib/                            # pure helpers that server and UI share
     └── dates.ts
 ```
 
-Create a folder when the first file needs it; don't add empty ones. The `effect-service` skill covers `server/`; UI primitives that apps share live in `libs/ui` and follow the `ui-component` skill.
+Create a folder when the first file needs it; don't add empty ones. The `clean-architecture` and `effect-service` skills cover `server/`; UI primitives that apps share live in `libs/ui` and follow the `ui-component` skill.
 
 ## Logic stays on the server
 
 The UI shows data and reports what people do; it decides nothing a server function or API route would also need.
 
 - `server/` imports nothing from the UI folders.
-- Components and layouts import from `server/` only types, with `import type`, which leaves no server code in the browser bundle. They get data and callbacks as props and never call server functions. Stores may call server functions.
-- Routes load data with server functions (`createAsync`) and pass it down. API routes run their effect from `server/api/` with `appRuntime`.
-- The server function and the API route of a feature run the same effect from `server/services/`, so the web app and the mobile apps share one logic.
+- Components and layouts import from `server/` only types from `application/`, `kernel/` or `adapters/functions/` (a server function's response), with `import type`, which leaves no server code in the browser bundle. They get data and callbacks as props and never call server functions. Stores may call server functions.
+- Routes load data with server functions from `adapters/functions/` (`createAsync`) and pass it down. API routes run their effect from `adapters/http/` with `appRuntime`.
+- The server function and the API route of a use case are two driving adapters on the same inbound port, so the web app and the mobile apps share one logic.
 
 ```tsx
 // src/routes/events/[eventId].tsx
@@ -48,7 +53,7 @@ import { createAsync, useParams } from "@solidjs/router";
 import { Show } from "solid-js";
 import { EventCard } from "~/components/events/EventCard";
 import { eventCardTexts } from "~/components/events/eventCardTexts";
-import { getEvent } from "~/server/functions/events/getEvent";
+import { getEvent } from "~/server/events/adapters/functions/getEvent";
 
 const EventPage = () => {
   const params = useParams<{ eventId: string }>();
@@ -64,7 +69,7 @@ export default EventPage;
 A file exports one main thing, plus the types that belong to it. When a second concept shows up, move it to its own file.
 
 ```ts
-// src/server/services/bookings/freePlaces.ts
+// src/server/stays/domain/freePlaces.ts
 export type Capacity = {
   readonly places: number;
   readonly booked: number;
@@ -81,17 +86,17 @@ Export only what another module uses. Helpers stay unexported, so they can chang
 
 ## Imports
 
-- Across folders: the `~/` alias for `src/`, e.g. `import { freePlaces } from "~/server/services/bookings/freePlaces";`.
+- Across folders: the `~/` alias for `src/`, e.g. `import { freePlaces } from "~/server/stays/domain/freePlaces";`.
 - Within a folder: `./`, e.g. `import { freePlaces } from "./freePlaces";`.
 - Never `../`: the alias keeps imports stable when files move.
 - No barrel `index.ts` files that re-export a folder. Import from the defining file, so the import shows where a thing lives and bundles stay small.
 
 ```ts
 // wrong
-import { freePlaces } from "~/server/services/bookings";
+import { freePlaces } from "~/server/stays/domain";
 import { formatDay } from "../lib/dates";
 
 // right
-import { freePlaces } from "~/server/services/bookings/freePlaces";
+import { freePlaces } from "~/server/stays/domain/freePlaces";
 import { formatDay } from "~/lib/dates";
 ```

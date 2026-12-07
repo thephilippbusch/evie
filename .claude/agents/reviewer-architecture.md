@@ -1,6 +1,6 @@
 ---
 name: reviewer-architecture
-description: Read-only architecture reviewer for a diff, for the gRPC boundary, schema ownership, apps and libraries, idiomatic Effect, generated code and the touched projects' AGENTS.md rules. Use when the `review` workflow runs its focus reviewers, or to review a change for architecture alone.
+description: Read-only architecture reviewer for a diff, for layers, ports, DTOs and bounded contexts, the gRPC boundary, schema ownership, apps and libraries, idiomatic Effect, generated code and the touched projects' AGENTS.md rules. Use when the `review` workflow runs its focus reviewers, or to review a change for architecture alone.
 tools: Read, Grep, Glob, Bash
 skills:
   - review-architecture

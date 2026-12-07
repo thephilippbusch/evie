@@ -22,7 +22,8 @@ export class InvalidBooking extends Data.TaggedError("InvalidBooking")<{
 ```
 
 - The tag equals the class name; both read as a noun phrase: `PlaceFull`, `EventNotFound`, `BackendUnavailable`.
-- Errors that only one service raises live in that service's file. Errors that several features share, such as `BackendUnavailable`, live in their own file in `src/server/`, such as `src/server/backend/callBackend.ts`.
+- Errors of a port live in the port's file in `application/ports/`. Errors that several contexts share, such as `BackendUnavailable`, live in `src/server/kernel/errors.ts`; errors of the infrastructure, such as `BackendError`, in `src/server/platform/`. Until #137 moves it, the scaffold's `BackendUnavailable` sits in `src/server/backend/callBackend.ts`.
+- Port errors name no technology. An adapter turns a `ConnectError` or a status code into the port's error; what the port doesn't name dies as a defect.
 
 ## Failures and defects
 
@@ -60,7 +61,7 @@ const view = loadEvent(eventId).pipe(
 );
 ```
 
-The view effect handles every failure the page shows to people and returns it as a variant of its result (see [runtime.md](runtime.md)). What's left is unexpected: the server function logs it once with `Effect.tapCause(Effect.logError)` and lets it reject; an API route's `apiResponse` logs it and answers 500.
+The use case handles every failure the page shows to people and returns it as a variant of its result (see [runtime.md](runtime.md)). What's left is unexpected: the server function logs it once with `Effect.tapCause(Effect.logError)` and lets it reject; an API route's `apiResponse` logs it and answers 500.
 
 ## Rules
 

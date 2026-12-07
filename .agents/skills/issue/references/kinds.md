@@ -24,7 +24,7 @@ New or changed behaviour for people using evie.
 - **Description:** the user and what they can now do, e.g. "Organizers can create an event as a draft and edit it before publishing."
 - **In scope:** fields, rules, visibility and states the feature adds.
 - **Acceptance Criteria:** what a user sees or can do, per role. Include the permission edge cases: who must not see or do it.
-- **Technical Details:** affected apps, gRPC services, tables and migrations, BFF server functions. Note German and English texts if the issue adds user-facing text. From v0.5 on, say how acting for household members and managed profiles works, and how the actor is recorded.
+- **Technical Details:** the bounded context (see `docs/architecture/context-map.md`), its use cases and ports, affected apps, gRPC services, tables and migrations, BFF server functions. Note German and English texts if the issue adds user-facing text. From v0.5 on, say how acting for household members and managed profiles works, and how the actor is recorded.
 
 ## Bug
 

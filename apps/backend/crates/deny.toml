@@ -1,0 +1,30 @@
+# cargo-deny's configuration for the backend's context crates and the kernel,
+# checked one crate at a time by `moon run backend:check-architecture`. These
+# crates hold the domain and application layers, so they never depend on an
+# infrastructure crate, not even through another crate. Only the adapters and
+# the infrastructure in apps/backend/src may. See docs/architecture/README.md.
+
+[graph]
+# Tests may use any crate, such as testcontainers.
+exclude-dev = true
+
+[bans]
+# Other bans checks stay off: this file checks the architecture only.
+multiple-versions = "allow"
+wildcards = "allow"
+
+# Each family is denied by its base crate, which its other crates depend on:
+# tonic-health pulls in tonic, sea-orm-migration sea-orm, tokio-util tokio.
+deny = [
+  { crate = "tonic", reason = "gRPC is a driving adapter in apps/backend/src" },
+  { crate = "prost", reason = "protobuf types are transport DTOs of the adapters" },
+  { crate = "evie-proto", reason = "protobuf types are transport DTOs of the adapters" },
+  { crate = "sea-orm", reason = "persistence is a driven adapter in apps/backend/src" },
+  { crate = "sea-query", reason = "persistence is a driven adapter in apps/backend/src" },
+  { crate = "sqlx-core", reason = "persistence is a driven adapter in apps/backend/src" },
+  { crate = "tokio", reason = "the runtime is infrastructure; use std::future and driven ports, such as a clock" },
+  { crate = "tower-service", reason = "middleware is infrastructure" },
+  { crate = "hyper", reason = "HTTP is a transport of the adapters" },
+  { crate = "axum-core", reason = "HTTP is a transport of the adapters" },
+  { crate = "reqwest", reason = "HTTP clients are driven adapters in apps/backend/src" },
+]

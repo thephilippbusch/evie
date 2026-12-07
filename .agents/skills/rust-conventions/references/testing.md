@@ -5,7 +5,7 @@
 At the bottom of the file under test, so they can reach private items.
 
 ```rust
-// src/booking/capacity.rs
+// crates/accommodations/src/domain/capacity.rs
 pub(crate) fn free_places(capacity: u32, booked: u32) -> u32 {
     capacity.saturating_sub(booked)
 }
@@ -21,37 +21,34 @@ mod tests {
 }
 ```
 
+## Tests per layer
+
+Each layer is tested through its own interface, as `docs/architecture/README.md` lists: domain rules in unit tests, a use case through its inbound port with fake driven ports, a driving adapter with a stub inbound port, a driven adapter against the real technology. The `clean-architecture` skill shows each one.
+
+A fake driven port is a plain struct that implements the port trait in memory:
+
+```rust
+// crates/accommodations/src/application/book_unit.rs
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn execute_rejects_a_full_unit() {
+        let units = InMemoryUnits::with_unit(unit_with_capacity(1));
+        let book = BookUnit::new(units);
+        book.execute(command(1)).await.unwrap();
+
+        let err = book.execute(command(1)).await.unwrap_err();
+
+        assert!(matches!(err, BookUnitError::Rejected(BookingError::UnitFull { .. })));
+    }
+}
+```
+
 ## Integration tests in `tests/`
 
-One file per feature, `tests/<feature>.rs`, using only the crate's public API. Shared helpers live in `tests/common/mod.rs`: a `tests/common.rs` would be compiled as a test crate of its own.
-
-```rust
-// tests/common/mod.rs
-use backend::booking::BookingService;
-
-pub fn booking_service() -> BookingService {
-    BookingService::in_memory()
-}
-```
-
-```rust
-// tests/booking.rs
-mod common;
-
-use backend::booking::BookingError;
-use uuid::Uuid;
-
-#[tokio::test]
-async fn book_rejects_a_full_place() {
-    let service = common::booking_service();
-    let place_id = service.add_place(1).await;
-    service.book(place_id, Uuid::new_v4()).await.unwrap();
-
-    let err = service.book(place_id, Uuid::new_v4()).await.unwrap_err();
-
-    assert!(matches!(err, BookingError::PlaceFull { .. }));
-}
-```
+One file per context, `apps/backend/tests/<context>.rs`, through the gRPC client against a test server, so they cover the wiring. Shared helpers live in `tests/common/mod.rs`: a `tests/common.rs` would be compiled as a test crate of its own. The `grpc-e2e` skill shows them.
 
 ## Async and time
 
@@ -71,7 +68,7 @@ async fn reminder_fires_after_one_hour() {
 - Name the behaviour, without a `test_` prefix: `free_places_never_goes_below_zero`, not `test_free_places`.
 - One behaviour per test; arrange, act and assert separated by blank lines.
 - `unwrap` and `expect` are fine in tests.
-- Match error variants, not messages: `assert!(matches!(err, BookingError::PlaceFull { .. }))`, not `assert_eq!(err.to_string(), "place … is full")`.
+- Match error variants, not messages: `assert!(matches!(err, BookingError::UnitFull { .. }))`, not `assert_eq!(err.to_string(), "the unit has 0 free places")`.
 
 ## Running tests
 
@@ -80,7 +77,7 @@ Through moon, so caching and task dependencies apply:
 ```sh
 moon run backend:test                                # one project
 moon run :test                                       # every project with a test task
-moon run backend:test -- book_rejects_a_full_place   # one test, by name filter
+moon run backend:test -- execute_rejects_a_full_unit  # one test, by name filter
 ```
 
 Use the `moon-run` skill for the details.

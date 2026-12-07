@@ -2,90 +2,106 @@
 
 ## The app runtime
 
-One `ManagedRuntime` for the whole server, built from every live layer. It builds each layer once and shares the services across requests.
+`src/server/runtime.ts` is the composition root: one `ManagedRuntime` for the whole server, built from every live layer. It provides each use case with the adapters of its driven ports, and the adapters with the platform. It builds each layer once and shares the services across requests.
 
 ```ts
 // src/server/runtime.ts
 import { Layer, ManagedRuntime } from "effect";
-import { invitesLive } from "~/server/services/invites/invites";
+import { inviteLinksFromConfig } from "~/server/invites/adapters/config/inviteLinksFromConfig";
+import { shareInviteLive } from "~/server/invites/application/shareInvite";
 
-/** Every live service of the server. */
-const appLayer = Layer.mergeAll(invitesLive);
+/** Every use case of the server, with the adapters it needs. */
+const appLayer = Layer.mergeAll(shareInviteLive).pipe(Layer.provide(inviteLinksFromConfig));
 
 /** Runs the server's effects. Only server functions and API routes use it. */
 export const appRuntime = ManagedRuntime.make(appLayer);
 ```
 
-- Add each new live layer to `Layer.mergeAll`.
-- A layer that needs another service gets it with `Layer.provide`, e.g. `Layer.mergeAll(pingClientLive).pipe(Layer.provide(backendTransportLive))`.
+- Add each use case's live layer to `Layer.mergeAll`, and its adapters with `Layer.provide`. An adapter that needs the platform gets it the same way: `Layer.provide(eventsBackendGrpc), Layer.provide(backendTransportLive)`.
 - Effects run only through `appRuntime`, in server function bodies and API route handlers. Outside tests, nothing else calls `Effect.runPromise`.
 
-## The view effect
+## The use case and its result
 
-The feature's logic is one effect in `src/server/services/<feature>/`. It returns plain, serialisable data: a `_tag` union with one variant per outcome a person sees. The server function and the API route both run it, so the web app and the mobile apps share it.
+The logic of one task is a use case behind an inbound port, as the `clean-architecture` skill shows. It returns plain, serialisable data: a result that is a `_tag` union with one variant per outcome a person sees. The server function and the API route both call the same port, so the web app and the mobile apps share it.
 
 ```ts
-// src/server/services/invites/inviteView.ts
-import { Effect } from "effect";
-import { Invites } from "./invites";
+// src/server/invites/application/ports/shareInvite.ts
+import { Context, type Effect, Schema } from "effect";
+
+export const ShareInviteQuery = Schema.Struct({ eventId: Schema.String.check(Schema.isUUID()) });
+export type ShareInviteQuery = typeof ShareInviteQuery.Type;
 
 /** What the invite page shows. */
-export type InviteView =
-  | { readonly _tag: "Valid"; readonly eventId: string }
-  | { readonly _tag: "Invalid" };
+export type ShareInviteResult = { readonly _tag: "Shareable"; readonly link: string };
 
-export const inviteView = (params: unknown) =>
-  Effect.gen(function* () {
-    const invites = yield* Invites;
-    const invite = yield* invites.parse(params);
-    return { _tag: "Valid", eventId: invite.eventId } satisfies InviteView;
-  }).pipe(Effect.catchTag("InvalidInvite", () => Effect.succeed<InviteView>({ _tag: "Invalid" })));
+export class ShareInviteUseCase extends Context.Service<
+  ShareInviteUseCase,
+  { readonly execute: (query: ShareInviteQuery) => Effect.Effect<ShareInviteResult> }
+>()("invites/ShareInviteUseCase") {}
 ```
 
-- Take arguments as `unknown` and decode them first: anyone can call a server function or an API route with any input.
+- The use case handles every failure that is an outcome people see and returns it as a variant of its result. What's left is unexpected: the server function rejects, the API route answers 500.
 - Return a `_tag` union, as the `typescript-conventions` skill models variants. The page switches on `_tag`; the API route picks the HTTP status from it.
-- Handle every expected failure inside the effect. What's left is unexpected: the server function rejects, the API route answers 500.
 
 ## Server functions
 
-A server function is the browser's way into server code. It runs the view effect with `appRuntime`. The example is public: anyone with the link may open an invite, so it checks no session.
+A server function is the browser's way into server code: a driving adapter. Its effect sits in `<name>Handler.ts` beside it, because bun can't load the server function file: `@solidjs/router` throws outside the browser. The handler decodes the input with the port's `Schema`, calls the port and maps the outcome; input that doesn't decode is the adapter's own outcome. The example is public: anyone with the link may open an invite, so it checks no session.
 
 ```ts
-// src/server/functions/invites/getInvite.ts
+// src/server/invites/adapters/functions/getInviteHandler.ts
+import { Effect, Schema } from "effect";
+import {
+  type ShareInviteResult,
+  ShareInviteQuery,
+  ShareInviteUseCase,
+} from "~/server/invites/application/ports/shareInvite";
+
+export type GetInviteResponse = ShareInviteResult | { readonly _tag: "Invalid" };
+
+export const getInviteHandler = (params: unknown) =>
+  Schema.decodeUnknownEffect(ShareInviteQuery)(params).pipe(
+    Effect.flatMap((query) => ShareInviteUseCase.use((useCase) => useCase.execute(query))),
+    Effect.catchTag("SchemaError", () => Effect.succeed<GetInviteResponse>({ _tag: "Invalid" })),
+  );
+```
+
+```ts
+// src/server/invites/adapters/functions/getInvite.ts
 import { query } from "@solidjs/router";
 import { Effect } from "effect";
 import { appRuntime } from "~/server/runtime";
-import { type InviteView, inviteView } from "~/server/services/invites/inviteView";
+import { type GetInviteResponse, getInviteHandler } from "./getInviteHandler";
 
-export const getInvite = query(async (params: unknown): Promise<InviteView> => {
+export const getInvite = query(async (params: unknown): Promise<GetInviteResponse> => {
   "use server";
-  return appRuntime.runPromise(inviteView(params).pipe(Effect.tapCause(Effect.logError)));
+  return appRuntime.runPromise(getInviteHandler(params).pipe(Effect.tapCause(Effect.logError)));
 }, "invite");
 ```
 
+- Take arguments as `unknown` and decode them first: anyone can call a server function or an API route with any input.
 - `"use server"` is the first statement of the function body. SolidStart runs the body on the server and gives the browser a stub that calls it.
 - Use `query` from `@solidjs/router` for reads, with a unique key; routes load them with `createAsync`. Use `action` for writes.
-- A server function that reads or changes someone's data gets the BetterAuth session first and fails without one, then checks that the user may act on the event, activity, place or booking. Sign-in comes with #30 and passing the verified user to the backend with #34 (_planned_); until then, server functions and API routes serve only public data.
+- A server function that reads or changes someone's data gets the BetterAuth session first and fails without one, and passes the user to the use case in its command or query. Sign-in comes with #30 and passing the verified user to the backend with #34 (_planned_); until then, server functions and API routes serve only public data.
 - A failure that is left rejects the promise and reaches the nearest Solid `ErrorBoundary`. Log it once at that boundary with `Effect.tapCause(Effect.logError)`.
-- Keep the server function in its own file in `src/server/functions/<feature>/`. Import services and `appRuntime` only there, and use them only inside the `"use server"` body, so they stay out of the browser bundle. After `moon run frontend:build`, check that the gRPC client stayed out of the browser bundle: `grep -rlE "http2|__vite-browser-external" apps/frontend/.output/public` prints nothing. `@connectrpc/connect-node` imports `node:http2`, and Vite leaves one of the two strings in any browser chunk that pulls it in.
+- Import services and `appRuntime` only in the server function file, and use them only inside the `"use server"` body, so they stay out of the browser bundle. After `moon run frontend:build`, check that the gRPC client stayed out of the browser bundle: `grep -rlE "http2|__vite-browser-external" apps/frontend/.output/public` prints nothing. `@connectrpc/connect-node` imports `node:http2`, and Vite leaves one of the two strings in any browser chunk that pulls it in.
 
 ## API routes
 
-An API route serves the view effect as JSON to the mobile apps. `apiResponse` in `src/server/api/apiResponse.ts` answers with the value and the status code you pick from its `_tag`; any failure or defect is logged and answers `500 {"_tag":"InternalError"}`, without the cause.
+An API route serves the same inbound port as JSON to the mobile apps. Its effect is a driving adapter in `adapters/http/`. `apiResponse` from `src/server/platform/apiResponse.ts` answers with the value and the status code you pick from its `_tag`; any failure or defect is logged and answers `500 {"_tag":"InternalError"}`, without the cause.
 
 ```ts
-// src/server/api/invites/inviteApi.ts
-import { apiResponse } from "~/server/api/apiResponse";
-import { inviteView } from "~/server/services/invites/inviteView";
+// src/server/invites/adapters/http/inviteApi.ts
+import { apiResponse } from "~/server/platform/apiResponse";
+import { getInviteHandler } from "~/server/invites/adapters/functions/getInviteHandler";
 
 export const inviteApi = (params: unknown) =>
-  apiResponse(inviteView(params), (view) => (view._tag === "Valid" ? 200 : 404));
+  apiResponse(getInviteHandler(params), (response) => (response._tag === "Shareable" ? 200 : 404));
 ```
 
 ```ts
 // src/routes/api/v1/invites/[eventId].ts, served as GET /api/v1/invites/<eventId>
 import type { APIEvent } from "@solidjs/start/server";
-import { inviteApi } from "~/server/api/invites/inviteApi";
+import { inviteApi } from "~/server/invites/adapters/http/inviteApi";
 import { appRuntime } from "~/server/runtime";
 
 // Public data: anyone with the link may open an invite.
@@ -93,8 +109,9 @@ export const GET = (event: APIEvent) => appRuntime.runPromise(inviteApi(event.pa
 ```
 
 - Paths start with `/api/v1/`. A change that breaks the mobile apps goes into `/api/v2/`.
-- The body is the view itself, the same data the server function returns. Pick the status from the `_tag`: 200 for success, 404 for something that doesn't exist, 503 while the backend can't be reached.
-- The route only runs the effect; the status mapping lives in `src/server/api/<feature>/`, where `bun test` can load it. Test one case per status code with test layers, as `pingApi.test.ts` does.
+- The body is the result itself, the same data the server function returns. Pick the status from the `_tag`: 200 for success, 400 for input that doesn't decode, 404 for something that doesn't exist, 503 while the backend can't be reached.
+- An HTTP adapter may reuse a server function's handler when the input is the same, as above; otherwise it decodes its own input with the port's `Schema`.
+- The route only runs the effect; the status mapping lives in `adapters/http/`, where `bun test` can load it. Test one case per status code with a stub inbound port.
 - API routes check the same session and access as server functions; until #30 they serve only public data.
 - Check it in the running app with `curl -i http://127.0.0.1:3000/api/v1/<path>`.
 
@@ -105,15 +122,15 @@ export const GET = (event: APIEvent) => appRuntime.runPromise(inviteApi(event.pa
 import { createAsync, useSearchParams } from "@solidjs/router";
 import { Show } from "solid-js";
 import { InviteCard } from "~/components/invites/InviteCard";
-import { getInvite } from "~/server/functions/invites/getInvite";
+import { getInvite } from "~/server/invites/adapters/functions/getInvite";
 
 const InvitePage = () => {
   const [params] = useSearchParams();
   const invite = createAsync(() => getInvite({ ...params }));
-  return <Show when={invite()}>{(view) => <InviteCard view={view()} />}</Show>;
+  return <Show when={invite()}>{(response) => <InviteCard response={response()} />}</Show>;
 };
 
 export default InvitePage;
 ```
 
-The app shell already wraps every page in `Suspense`, so the route needs no loading state of its own. `InviteCard` imports `InviteView` with `import type` and holds no logic beyond switching on `_tag`.
+The app shell already wraps every page in `Suspense`, so the route needs no loading state of its own. `InviteCard` imports `GetInviteResponse` with `import type` and holds no logic beyond switching on `_tag`.

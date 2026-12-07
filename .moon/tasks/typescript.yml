@@ -16,6 +16,7 @@ fileGroups:
     - '/package.json'
     - '/bun.lock'
     - '/biome.json'
+    - '/biome/**/*'
     - '/tsconfig.base.json'
 
 tasks:

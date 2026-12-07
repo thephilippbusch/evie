@@ -2,3 +2,7 @@ moon = "2.6.5"
 dprint = "0.64.3"
 bun = "1.4.4"
 rust = "1.99.1"
+cargo-deny = "0.22.3"
+
+[plugins.tools]
+cargo-deny = "file://./.proto/plugins/cargo-deny.toml"

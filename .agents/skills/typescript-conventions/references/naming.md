@@ -9,7 +9,7 @@ BookingForm.tsx         not booking-form.tsx or bookingForm.tsx
 freePlaces.ts           not free-places.ts
 freePlaces.test.ts      not freePlaces.spec.ts
 bookingFormTexts.ts     texts of a component are not a component
-server/services/        folders are camelCase too
+server/eventPage/       folders are camelCase too
 ```
 
 Route files in `src/routes/` are the exception: they name URL segments, so they are kebab-case (`my-events.tsx`, `[eventId].tsx`, `api/v1/ping.ts`). So are files whose names a framework fixes, such as `entry-server.tsx`. Repository scripts in the root `scripts/` folder are kebab-case too, named like the bash script, hook or task they belong to: `pre-tool-use.ts` next to `pre-tool-use.sh`.

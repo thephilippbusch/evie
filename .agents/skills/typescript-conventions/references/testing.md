@@ -5,12 +5,12 @@
 Tests use bun's runner and import from `bun:test`. A test file sits beside the file it tests and adds `.test`.
 
 ```text
-src/server/services/bookings/freePlaces.ts
-src/server/services/bookings/freePlaces.test.ts
+src/server/stays/domain/freePlaces.ts
+src/server/stays/domain/freePlaces.test.ts
 ```
 
 ```ts
-// src/server/services/bookings/freePlaces.test.ts
+// src/server/stays/domain/freePlaces.test.ts
 import { describe, expect, test } from "bun:test";
 import { freePlaces } from "./freePlaces";
 
@@ -40,7 +40,7 @@ Test what a module exports. If a helper needs its own tests, it is a concept of 
 Don't replace your own modules with `mock.module`. Take the dependency as a parameter and pass a test version. In Effect code, that is a test `Layer`; see the `effect-service` skill.
 
 ```ts
-// src/server/services/bookings/reminder.ts
+// src/server/stays/domain/reminder.ts
 type Clock = { readonly now: () => Date };
 
 export const isReminderDue = (startsAt: Date, clock: Clock): boolean => {
@@ -50,7 +50,7 @@ export const isReminderDue = (startsAt: Date, clock: Clock): boolean => {
 ```
 
 ```ts
-// src/server/services/bookings/reminder.test.ts
+// src/server/stays/domain/reminder.test.ts
 import { describe, expect, test } from "bun:test";
 import { isReminderDue } from "./reminder";
 
@@ -72,7 +72,7 @@ Through moon, so caching and task dependencies apply:
 moon run frontend:test                              # one project
 moon run :test                                      # every project with a test task
 moon run frontend:test -- -t "never returns"        # tests whose name matches
-moon run frontend:test -- src/server/services/bookings              # tests under a path
+moon run frontend:test -- src/server/stays                          # tests under a path
 ```
 
 Use the `moon-run` skill for the details.

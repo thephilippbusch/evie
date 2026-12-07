@@ -2,31 +2,31 @@
 
 ## Purpose
 
-evie's SolidStart web app, used by everyone in the browser. Its server is the BFF: server functions and API routes run Effect services, and client services call the backend over gRPC with Connect, using [`@evie/proto`](../../libs/proto/AGENTS.md). The API routes under `/api/v1/` serve the same logic as JSON to the mobile apps (_planned_).
+evie's SolidStart web app, used by everyone in the browser. Its server is the BFF: server functions and API routes are driving adapters on its use cases, and backend adapters call the backend over gRPC with Connect, using [`@evie/proto`](../../libs/proto/AGENTS.md). The API routes under `/api/v1/` serve the same logic as JSON to the mobile apps (_planned_).
 For now it renders one page inside the app shell, which shows the backend's version from the ping RPC, and serves `GET /api/v1/ping`.
 
 ## Structure
 
-| Path                                              | Contents                                                                                              |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `src/app.tsx`                                     | The root component: the router with the file routes, inside the app shell                             |
-| `src/routes/`                                     | Routing only: pages (`index.tsx` is `/`) and API routes (`api/v1/ping.ts` is `GET /api/v1/ping`)      |
-| `src/layouts/`                                    | Layouts around pages, such as `AppShell.tsx` with the header and the main column                      |
-| `src/components/<feature>/`                       | Components of one feature and their texts, such as `components/ping/PingStatus.tsx`                   |
-| `src/stores/`, `src/contexts/`, `src/primitives/` | Solid stores, context providers and `create*` primitives (_planned_)                                  |
-| `src/server/`                                     | Everything that runs only on the server; see below                                                    |
-| `src/server/functions/<feature>/`                 | Server functions (`query`, `action`), such as `getPing.ts`; the only server code pages call           |
-| `src/server/services/<feature>/`                  | Effect services and the effects that hold the feature's logic, such as `pingClient.ts`, `pingView.ts` |
-| `src/server/api/`                                 | `apiResponse` and one `<feature>/<name>Api.ts` per API route: the effect that answers it              |
-| `src/server/backend/`                             | The backend transport and `callBackend`, shared by every client service                               |
-| `src/server/runtime.ts`                           | `appRuntime`, the one `ManagedRuntime` over every live layer                                          |
-| `src/entry-server.tsx`                            | The HTML document rendered on the server                                                              |
-| `src/entry-client.tsx`                            | Mounts the app in the browser                                                                         |
-| `src/global.d.ts`                                 | Loads the SolidStart types for the whole app                                                          |
-| `public/`                                         | Static files served as they are                                                                       |
-| `vite.config.ts`                                  | Vite with the SolidStart, Tailwind CSS and Nitro plugins                                              |
-| `tsconfig.json`                                   | Compiler options for Solid and the `~/` alias for `src/`; extends the root `tsconfig.base.json`       |
-| `.output/`                                        | The production build (`bun .output/server/index.mjs`), not committed                                  |
+| Path                                              | Contents                                                                                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app.tsx`                                     | The root component: the router with the file routes, inside the app shell                                                                                                      |
+| `src/routes/`                                     | Routing only: pages (`index.tsx` is `/`) and API routes (`api/v1/ping.ts` is `GET /api/v1/ping`)                                                                               |
+| `src/layouts/`                                    | Layouts around pages, such as `AppShell.tsx` with the header and the main column                                                                                               |
+| `src/components/<feature>/`                       | Components of one feature and their texts, such as `components/ping/PingStatus.tsx`                                                                                            |
+| `src/stores/`, `src/contexts/`, `src/primitives/` | Solid stores, context providers and `create*` primitives (_planned_)                                                                                                           |
+| `src/server/`                                     | The BFF: everything that runs only on the server, in the layers of [`docs/architecture/`](../../docs/architecture/README.md); see below                                        |
+| `src/server/kernel/`                              | Types every context shares: IDs, `Actor`, errors such as `BackendUnavailable` (_planned_)                                                                                      |
+| `src/server/platform/`                            | Infrastructure: the backend transport, `callBackend`, `apiResponse`, auth (_planned_)                                                                                          |
+| `src/server/<context>/`                           | One bounded context: `CONTEXT.md` (its description and glossary), `domain/`, `application/` (ports and use cases), `adapters/` (`backend/`, `functions/`, `http/`) (_planned_) |
+| `src/server/runtime.ts`                           | `appRuntime`, the composition root: one `ManagedRuntime` over every live layer                                                                                                 |
+| `src/server/{functions,services,api,backend}/`    | The ping scaffold in the layout before `docs/architecture/`; #137 moves it into `kernel/`, `platform/` and a `system` context                                                  |
+| `src/entry-server.tsx`                            | The HTML document rendered on the server                                                                                                                                       |
+| `src/entry-client.tsx`                            | Mounts the app in the browser                                                                                                                                                  |
+| `src/global.d.ts`                                 | Loads the SolidStart types for the whole app                                                                                                                                   |
+| `public/`                                         | Static files served as they are                                                                                                                                                |
+| `vite.config.ts`                                  | Vite with the SolidStart, Tailwind CSS and Nitro plugins                                                                                                                       |
+| `tsconfig.json`                                   | Compiler options for Solid and the `~/` alias for `src/`; extends the root `tsconfig.base.json`                                                                                |
+| `.output/`                                        | The production build (`bun .output/server/index.mjs`), not committed                                                                                                           |
 
 Biome and TypeScript are dev dependencies of the root `package.json`, and `biome.json` at the root configures Biome. Dependencies install into the root `bun.lock`.
 
@@ -45,7 +45,7 @@ The server reads these with Effect's `Config`. A missing one fails the first ser
 | Command                          | What it does                                                             |
 | -------------------------------- | ------------------------------------------------------------------------ |
 | `moon run frontend:build`        | Build the app for production with Vite                                   |
-| `moon run frontend:lint`         | Lint with Biome                                                          |
+| `moon run frontend:lint`         | Lint with Biome, including the architecture plugins in `biome/plugins/`  |
 | `moon run frontend:check`        | Run `lint` and `typecheck`, then check formatting and imports with Biome |
 | `moon run frontend:typecheck`    | Check the types with `tsc`                                               |
 | `moon run frontend:test`         | Run the tests with `bun test`                                            |
@@ -62,10 +62,11 @@ To run the app with the rest of the stack, run `moon run frontend:docker/up` and
 - Follow the `typescript-conventions` skill: files in camelCase, component files in PascalCase; route files in kebab-case, because they name URLs.
 - Keep server code, UI and routing apart:
   - `src/server/` holds all logic. It never imports from the UI folders.
-  - Components and layouts import from `src/server/` only types, with `import type`. They never call server functions; they get data and callbacks as props. Stores (_planned_) may also call server functions.
-  - Routes stay thin: a page loads data with a server function and passes it to components; an API route runs its `src/server/api/` effect with `appRuntime`.
-- Write server code as Effect services, and server functions and API routes that run them, with the `effect-service` skill. Call the backend with the `grpc-e2e` skill.
-- An API route serves the same effect as the server function of the same feature, so the web app and the mobile apps share one logic. It lives under `src/routes/api/v1/`, answers JSON with `apiResponse` and picks the HTTP status from the result's `_tag`.
+  - Put server code in its bounded context and layer with the `clean-architecture` skill. `moon run frontend:lint` checks the imports with the Biome plugins in `biome/plugins/`; a new context also gets its override in the root `biome.json`.
+  - Components and layouts import from `src/server/` only types from `application/`, `kernel/` or `adapters/functions/` (a server function's response), with `import type`. They never call server functions; they get data and callbacks as props. Stores (_planned_) may also call server functions.
+  - Routes stay thin: a page loads data with a server function from `adapters/functions/` and passes it to components; an API route runs an `adapters/http/` effect with `appRuntime`.
+- Write server code in idiomatic Effect with the `effect-service` skill. Call the backend with the `grpc-e2e` skill.
+- A use case's server function and API route are two driving adapters on the same inbound port, so the web app and the mobile apps share one logic. The API route lives under `src/routes/api/v1/`, answers JSON with `apiResponse` and picks the HTTP status from the result's `_tag`.
 - Add packages with `bun add <pkg>` inside `apps/frontend/`; shared dev tools go in the root `package.json`.
 - When the app uses a new library from `libs/`, add it to `dependsOn` in `moon.yml`. `moon docker scaffold` copies only the sources of the app and its `dependsOn` into the image.
 - UI primitives, design tokens and `cn` come from [`@evie/ui`](../../libs/ui/AGENTS.md), each through its subpath, such as `@evie/ui/button`. Add a missing component there with the `ui-component` skill, not here.

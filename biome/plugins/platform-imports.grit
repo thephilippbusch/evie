@@ -1,0 +1,22 @@
+// platform/ is infrastructure that the contexts' adapters use, so it never
+// imports a context or the composition root. See docs/architecture/README.md.
+
+pattern import_source($source) {
+  or {
+    `import $_ from $source`,
+    `import $source`,
+    `import($source)`,
+    `export { $_ } from $source`,
+    `export type { $_ } from $source`,
+    `export * from $source`,
+    `export * as $_ from $source`
+  }
+}
+
+import_source($source) where {
+  $source <: r"['\"]~/server/(?:[^/]+/(?:domain|application|adapters)/.*|runtime)['\"]",
+  register_diagnostic(
+    span = $source,
+    message = "`platform/` never imports a context or `runtime.ts`; the composition root wires them together."
+  )
+}

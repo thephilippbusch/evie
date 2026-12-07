@@ -1,0 +1,34 @@
+// The UI reaches the BFF only through its driving adapters: it calls server
+// functions and takes types from application/ and the kernel. Routes have their
+// own plugin. The legacy folders api/, backend/, functions/ and services/ stay
+// allowed until #137 moves them. See docs/architecture/README.md.
+
+pattern import_source($source) {
+  or {
+    `import $_ from $source`,
+    `import $source`,
+    `import($source)`,
+    `export { $_ } from $source`,
+    `export type { $_ } from $source`,
+    `export * from $source`,
+    `export * as $_ from $source`
+  }
+}
+
+or {
+  import_source($source) where {
+    $source <: r"['\"](?:@evie/proto|@connectrpc/[^'\"/]+)(?:/.*)?['\"]",
+    register_diagnostic(
+      span = $source,
+      message = "The browser never talks gRPC; call a server function in `adapters/functions/`."
+    )
+  },
+  import_source($source) where {
+    $source <: r"['\"]~/server/.*['\"]",
+    not $source <: r"['\"]~/server/(?:[^/]+/adapters/functions/|[^/]+/application/|kernel/|api/|backend/|functions/|services/).*['\"]",
+    register_diagnostic(
+      span = $source,
+      message = "The UI imports from `src/server/` only server functions in `adapters/functions/`, and types from `application/` and the kernel."
+    )
+  }
+}
