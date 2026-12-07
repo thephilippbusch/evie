@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Effect, Layer, Logger } from "effect";
-import { BackendError, BackendUnavailable } from "~/server/backend/callBackend";
+import { BackendUnavailable } from "~/server/kernel/errors";
+import { BackendError } from "~/server/platform/callBackend";
 import { PingClient } from "~/server/services/ping/pingClient";
 import { pingApi } from "./pingApi";
 
