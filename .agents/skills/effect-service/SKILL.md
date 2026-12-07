@@ -34,7 +34,7 @@ The `clean-architecture` skill decides which context and layer each piece goes i
 | `runtime.ts`                                   | `appRuntime`: the composition root, one `ManagedRuntime` over every live layer                             |
 
 The API route itself is `src/routes/api/v1/<path>.ts`: `export const GET = () => appRuntime.runPromise(<name>Api)`.
-The ping scaffold still uses the earlier `services/`, `functions/`, `api/` and `backend/` folders until #137 moves it. Write new code in the layout above.
+The ping scaffold in `src/server/system/` follows this layout; copy it for a new use case.
 
 ## Steps
 

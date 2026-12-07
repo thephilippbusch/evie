@@ -1,6 +1,6 @@
 # Steps 4 and 5: the backend
 
-Read `apps/backend/AGENTS.md` and follow the `clean-architecture` skill for the layers and the `rust-conventions` skill for style. Step 4 builds the context crate: the domain, the inbound port with its DTOs, the driven ports and the use case, as the `clean-architecture` skill shows. Step 5 adds the adapters in the app crate. The handler is the gRPC edge, a driving adapter: it maps the request to the context's command or query, calls the inbound port and maps the result or error to the response. With no domain logic, as for ping, the handler is all there is.
+Read `apps/backend/AGENTS.md` and follow the `clean-architecture` skill for the layers and the `rust-conventions` skill for style. Step 4 builds the context crate: the domain, the inbound port with its DTOs, the driven ports and the use case, as the `clean-architecture` skill shows. Step 5 adds the adapters in the app crate. The handler is the gRPC edge, a driving adapter: it maps the request to the context's command or query, calls the inbound port and maps the result or error to the response. Even with no domain logic, as for ping, the handler calls a use case: the context crate's application layer holds it without a `domain` module.
 
 ## Files
 
@@ -16,7 +16,7 @@ Paths are under `apps/backend/`.
 | `tests/<context>.rs`           | integration tests through the generated client                                                                           |
 | `tests/common/mod.rs`          | `TestServer::channel`, so tests can build any client                                                                     |
 
-The ping scaffold still has its handler in `src/grpc/ping.rs`, until #137 moves it into a `system` context.
+The ping scaffold is the `system` context: the crate `crates/system/` and its handler in `src/system/grpc.rs`.
 
 ## First RPC
 
@@ -39,27 +39,36 @@ The ping scaffold still has its handler in `src/grpc/ping.rs`, until #137 moves 
 
 ## Handler
 
-Implement the trait through its module path, so its name can't clash with the use case or port:
+The handler is generic over its inbound port, so tests can pass a stub. Implement the trait through its module path, so its name can't clash with the use case or port:
 
 ```rust
-// src/grpc/ping.rs
+// src/system/grpc.rs
+use backend_system::application::ports::PingUseCase;
 use evie_proto::evie::ping::v1::{PingRequest, PingResponse, ping_service_server};
 use tonic::{Request, Response, Status};
 
 /// Serves `evie.ping.v1.PingService`.
-pub(crate) struct PingApi;
+pub(crate) struct PingApi<P> {
+    ping: P,
+}
+
+impl<P> PingApi<P> {
+    pub(crate) fn new(ping: P) -> Self {
+        Self { ping }
+    }
+}
 
 #[tonic::async_trait]
-impl ping_service_server::PingService for PingApi {
+impl<P: PingUseCase + 'static> ping_service_server::PingService for PingApi<P> {
     async fn ping(&self, _request: Request<PingRequest>) -> Result<Response<PingResponse>, Status> {
-        Ok(Response::new(PingResponse {
-            version: env!("CARGO_PKG_VERSION").to_owned(),
-        }))
+        let result = self.ping.ping().await;
+
+        Ok(Response::new(PingResponse { version: result.version }))
     }
 }
 ```
 
-With a use case, the handler is generic over its inbound port. It checks the input, maps it to the query, calls the port and maps the result and the error. The example leaves out who calls: once #34 (_planned_) passes the verified user from the BFF, a user-scoped handler also puts that user in the command or query, and the use case answers `permission_denied` or `not_found` when the user has no access.
+With input and errors, the handler does more. It checks the input, maps it to the query, calls the port and maps the result and the error. The example leaves out who calls: once #34 (_planned_) passes the verified user from the BFF, a user-scoped handler also puts that user in the command or query, and the use case answers `permission_denied` or `not_found` when the user has no access.
 
 ```rust
 // src/accommodations/grpc.rs
@@ -134,20 +143,25 @@ Each use case error gets a mapper function next to the handler, in the shape the
 
 ```rust
 use backend_accommodations::application::GetUnit;
+use backend_system::application::Ping;
 use evie_proto::evie::{
     accommodations::v1::unit_service_server::UnitServiceServer,
     ping::v1::ping_service_server::PingServiceServer,
 };
 
-use crate::accommodations::{SeaUnitRepository, UnitApi};
+use crate::{
+    accommodations::{SeaUnitRepository, UnitApi},
+    system::PingApi,
+};
 
 // in `serve`, before `tokio::spawn(health::watch_database(db, …))`
+let ping = PingApi::new(Ping::new(env!("CARGO_PKG_VERSION")));
 let get_unit = GetUnit::new(SeaUnitRepository::new(db.clone()));
 
 // in the builder
 Server::builder()
     .add_service(health_service)
-    .add_service(PingServiceServer::new(ping::PingApi))
+    .add_service(PingServiceServer::new(ping))
     .add_service(UnitServiceServer::new(UnitApi::new(get_unit)))
 ```
 

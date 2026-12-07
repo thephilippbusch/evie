@@ -105,7 +105,7 @@ const shareInviteStub = Layer.succeed(
 );
 ```
 
-The ping scaffold's `pingView.test.ts` and `pingApi.test.ts` test the same way, with the earlier layout.
+The ping scaffold tests the same way: `system/application/getPing.test.ts` with a test `PingBackend`, and `system/adapters/http/pingApi.test.ts` with a stub `GetPingUseCase`.
 
 ## Running
 

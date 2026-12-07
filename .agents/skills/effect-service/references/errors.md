@@ -22,7 +22,7 @@ export class InvalidBooking extends Data.TaggedError("InvalidBooking")<{
 ```
 
 - The tag equals the class name; both read as a noun phrase: `PlaceFull`, `EventNotFound`, `BackendUnavailable`.
-- Errors of a port live in the port's file in `application/ports/`. Errors that several contexts share, such as `BackendUnavailable`, live in `src/server/kernel/errors.ts`; errors of the infrastructure, such as `BackendError`, in `src/server/platform/`. Until #137 moves it, the scaffold's `BackendUnavailable` sits in `src/server/backend/callBackend.ts`.
+- Errors of a port live in the port's file in `application/ports/`. Errors that several contexts share, such as `BackendUnavailable`, live in `src/server/kernel/errors.ts`; errors of the infrastructure, such as `BackendError`, in `src/server/platform/`.
 - Port errors name no technology. An adapter turns a `ConnectError` or a status code into the port's error; what the port doesn't name dies as a defect.
 
 ## Failures and defects
