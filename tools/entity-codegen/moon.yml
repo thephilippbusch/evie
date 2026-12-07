@@ -1,0 +1,13 @@
+$schema: 'https://moonrepo.dev/schemas/v2/project.json'
+
+layer: 'tool'
+language: 'rust'
+project:
+  title: 'entity-codegen'
+  description: "Generates the backend's SeaORM entities in apps/backend/src/entities from the domain migrations; run by the backend codegen tasks."
+
+# Projects this one uses, so affected checks reach their dependents.
+dependsOn: ['domain-migrations']
+
+# build, lint, check, test and format come from .moon/tasks/rust.yml.
+tasks: {}
