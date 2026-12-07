@@ -27,7 +27,7 @@ Stack-specific patterns belong to their own skills: layers, ports and context cr
 
 ## Modules
 
-- Use `name.rs` next to a `name/` folder, never `name/mod.rs`. The only `mod.rs` files are `tests/common/mod.rs` and `libs/proto/gen/rust/mod.rs`, which the `proto-codegen` tool generates.
+- Use `name.rs` next to a `name/` folder, never `name/mod.rs`. The only `mod.rs` files are `tests/common/mod.rs`, `libs/proto/gen/rust/mod.rs`, which the `proto-codegen` tool generates, and `apps/backend/src/entities/mod.rs`, which the `entity-codegen` tool generates.
 - Group code by bounded context first: one crate per context in `apps/backend/crates/`, and one module per context for its adapters in `apps/backend/src/`. Inside a context, the layer modules (`domain`, `application`) of the `clean-architecture` skill. Never a crate-wide `models/` or `services/`.
 - `main.rs` only wires and starts things; the logic lives in `lib.rs` and its modules, so integration tests can reach it.
 - Items are private by default, `pub(crate)` for the rest of the crate, `pub` only for the crate's API.
