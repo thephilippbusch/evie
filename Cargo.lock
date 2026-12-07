@@ -408,6 +408,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "backend-core",
+ "backend-system",
  "evie-proto",
  "sea-orm",
  "testcontainers-modules",
@@ -423,6 +424,13 @@ dependencies = [
 [[package]]
 name = "backend-core"
 version = "0.2.0"
+
+[[package]]
+name = "backend-system"
+version = "0.2.0"
+dependencies = [
+ "tokio",
+]
 
 [[package]]
 name = "base64"

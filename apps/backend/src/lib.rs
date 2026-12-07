@@ -9,6 +9,7 @@ mod db;
 mod entities;
 mod grpc;
 mod health;
+mod system;
 mod telemetry;
 
 pub use config::{Config, ConfigError, LogFormat};
