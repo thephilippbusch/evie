@@ -8,7 +8,7 @@ camelCase. A component file is PascalCase, named like the component it exports. 
 BookingForm.tsx         not booking-form.tsx or bookingForm.tsx
 freePlaces.ts           not free-places.ts
 freePlaces.test.ts      not freePlaces.spec.ts
-bookingFormTexts.ts     texts of a component are not a component
+bookingFormFields.ts    a component's helpers are not a component
 server/eventPage/       folders are camelCase too
 ```
 

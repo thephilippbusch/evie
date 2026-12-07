@@ -9,10 +9,11 @@ For now it renders one page inside the app shell, which shows the backend's vers
 
 | Path                                              | Contents                                                                                                                                                                       |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/app.tsx`                                     | The root component: the router with the file routes, inside the app shell                                                                                                      |
+| `src/app.tsx`                                     | The root component: the router with the file routes, inside the app shell and the `I18nProvider`                                                                               |
 | `src/routes/`                                     | Routing only: pages (`index.tsx` is `/`) and API routes (`api/v1/ping.ts` is `GET /api/v1/ping`)                                                                               |
 | `src/layouts/`                                    | Layouts around pages, such as `AppShell.tsx` with the header and the main column                                                                                               |
-| `src/components/<feature>/`                       | Components of one feature and their texts, such as `components/ping/PingStatus.tsx`                                                                                            |
+| `src/components/<feature>/`                       | Components of one feature, such as `components/ping/PingStatus.tsx`; the app shell's own in `components/shell/`, such as `LanguageSwitcher.tsx`                                |
+| `src/i18n/`                                       | German and English texts: the dictionaries, `I18nProvider` with `useI18n()`, and the locale from the `locale` cookie or `Accept-Language`                                      |
 | `src/stores/`, `src/contexts/`, `src/primitives/` | Solid stores, context providers and `create*` primitives (_planned_)                                                                                                           |
 | `src/server/`                                     | The BFF: everything that runs only on the server, in the layers of [`docs/architecture/`](../../docs/architecture/README.md); see below                                        |
 | `src/server/kernel/`                              | Types every context shares: IDs, `Actor`, errors such as `BackendUnavailable` (_planned_)                                                                                      |
@@ -20,7 +21,7 @@ For now it renders one page inside the app shell, which shows the backend's vers
 | `src/server/<context>/`                           | One bounded context: `CONTEXT.md` (its description and glossary), `domain/`, `application/` (ports and use cases), `adapters/` (`backend/`, `functions/`, `http/`) (_planned_) |
 | `src/server/runtime.ts`                           | `appRuntime`, the composition root: one `ManagedRuntime` over every live layer                                                                                                 |
 | `src/server/{functions,services,api,backend}/`    | The ping scaffold in the layout before `docs/architecture/`; #137 moves it into `kernel/`, `platform/` and a `system` context                                                  |
-| `src/entry-server.tsx`                            | The HTML document rendered on the server                                                                                                                                       |
+| `src/entry-server.tsx`                            | The HTML document rendered on the server, with `<html lang>` in the reader's locale                                                                                            |
 | `src/entry-client.tsx`                            | Mounts the app in the browser                                                                                                                                                  |
 | `src/global.d.ts`                                 | Loads the SolidStart types for the whole app                                                                                                                                   |
 | `public/`                                         | Static files served as they are                                                                                                                                                |
@@ -70,5 +71,6 @@ To run the app with the rest of the stack, run `moon run frontend:docker/up` and
 - Add packages with `bun add <pkg>` inside `apps/frontend/`; shared dev tools go in the root `package.json`.
 - When the app uses a new library from `libs/`, add it to `dependsOn` in `moon.yml`. `moon docker scaffold` copies only the sources of the app and its `dependsOn` into the image.
 - UI primitives, design tokens and `cn` come from [`@evie/ui`](../../libs/ui/AGENTS.md), each through its subpath, such as `@evie/ui/button`. Add a missing component there with the `ui-component` skill, not here.
+- Every text the UI shows comes from the dictionaries in `src/i18n/`, in German and English. Add or change one with the `i18n-text` skill. API routes return no texts; one that has to picks the language with `negotiateLocale` from `Accept-Language`, not from the `locale` cookie.
 - Layout that only this app uses, such as the app shell, stays here.
 - Keep touch targets at least 44 px (`min-h-11`) and build mobile-first: base classes for phones, `sm:` and up for larger screens.
