@@ -1,4 +1,4 @@
-import { apiResponse } from "~/server/api/apiResponse";
+import { apiResponse } from "~/server/platform/apiResponse";
 import { pingView } from "~/server/services/ping/pingView";
 
 /** The ping API's response: 200 with the version, or 503 while the backend can't be reached. */

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { PingService } from "@evie/proto/evie/ping/v1/ping_pb";
 import { Cause, Effect, Exit, Layer } from "effect";
-import { BackendTransport } from "~/server/backend/backendTransport";
+import { BackendTransport } from "~/server/platform/backendTransport";
 import { PingClient, pingClientLive } from "./pingClient";
 
 const backendAnswering = (ping: () => { version: string }) =>

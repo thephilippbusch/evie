@@ -1,5 +1,5 @@
 import { Layer, ManagedRuntime } from "effect";
-import { backendTransportLive } from "~/server/backend/backendTransport";
+import { backendTransportLive } from "~/server/platform/backendTransport";
 import { pingClientLive } from "~/server/services/ping/pingClient";
 
 /** Every live service of the server. The client services share one backend transport. */
