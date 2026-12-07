@@ -3,7 +3,7 @@
 # Run from the repository root:
 #   docker build --target frontend .
 #   docker build --target backend .
-#   docker build --target migrate .   # the one-shot domain migrations
+#   docker build --target migrate .   # the one-shot auth and domain migrations
 
 #### BASE: proto and moon, for scaffolding and building. The Rust image has
 #### rustup and every tool proto needs. moon comes at the version in
@@ -40,9 +40,12 @@ COPY --from=frontend-skeleton /app/.moon/docker/configs .
 RUN moon docker setup \
     && ln -s "$(proto bin bun)" /usr/local/bin/node
 COPY --from=frontend-skeleton /app/.moon/docker/sources .
+# The auth migrator compiles to one binary with bun inside, for the migrate image.
 RUN moon run frontend:build \
     && mkdir -p /out \
-    && cp "$(proto bin bun)" /out/bun
+    && cp "$(proto bin bun)" /out/bun \
+    && cd apps/frontend \
+    && bun build --compile scripts/migrateAuth.ts --outfile /out/auth-migrations
 
 # target/ is a cache mount, so the binaries are copied out in the same step.
 FROM base AS backend-build
@@ -64,12 +67,16 @@ RUN apt-get update \
     && useradd --system --uid 10001 --no-create-home evie
 USER evie
 
-# One-shot: applies the pending migrations to the database in DATABASE_URL.
-# The backend never migrates on start, so this runs before it.
+# One-shot: applies the pending auth migrations to the database in
+# AUTH_DATABASE_URL, then the domain migrations to the one in DATABASE_URL, as
+# `moon run :migrate` does. The backend never migrates on start, so this runs
+# before it. auth-migrations reads drizzle/ from the working directory.
 FROM runtime AS migrate
 COPY --from=backend-build /out/domain-migrations /usr/local/bin/domain-migrations
-ENTRYPOINT ["domain-migrations"]
-CMD ["up"]
+COPY --from=frontend-build /out/auth-migrations /usr/local/bin/auth-migrations
+WORKDIR /app
+COPY --from=frontend-build /app/apps/frontend/drizzle drizzle
+ENTRYPOINT ["/bin/sh", "-c", "auth-migrations && domain-migrations up"]
 
 FROM runtime AS backend
 COPY --from=backend-build /out/backend /usr/local/bin/backend

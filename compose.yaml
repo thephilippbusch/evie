@@ -28,7 +28,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./scripts/postgres-init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
-    # Published so `moon run domain-migrations:migrate` and `cargo run` work
+    # Published so `moon run :migrate`, `cargo run` and the dev server work
     # from the host.
     ports:
       - '127.0.0.1:5432:5432'
@@ -45,14 +45,15 @@ services:
       - '127.0.0.1:8025:8025'
       - '127.0.0.1:1025:1025'
 
-  # One-shot: applies the pending domain migrations, then exits. The backend
-  # never migrates on start.
+  # One-shot: applies the pending auth migrations as evie_bff, then the domain
+  # migrations as evie_backend, and exits. The backend never migrates on start.
   migrate:
     profiles: ['backend', 'frontend']
     build:
       context: .
       target: migrate
     environment:
+      AUTH_DATABASE_URL: postgres://evie_bff:evie_bff@postgres:5432/evie
       DATABASE_URL: postgres://evie_backend:evie_backend@postgres:5432/evie
     depends_on:
       postgres:

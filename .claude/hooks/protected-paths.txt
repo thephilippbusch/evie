@@ -16,3 +16,4 @@ CHANGELOG.md                    Owned by release-please, which writes it from th
 # Generated code. Change the source and run `moon run :codegen`.
 libs/proto/gen/                 Generated from the protobuf definitions. Change the .proto file in libs/proto/definitions/ and run `moon run proto:codegen`.
 apps/frontend/src/server/platform/auth/authSchema.ts   Generated from the BetterAuth config. Change apps/frontend/src/server/platform/auth/betterAuth.ts and run `moon run frontend:codegen`.
+apps/frontend/drizzle/meta/                            The drizzle-kit snapshots and journal. Run `moon run frontend:generate-migration -- --name <name>`; edit only the reviewed .sql file.
