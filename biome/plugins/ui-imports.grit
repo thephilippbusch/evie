@@ -1,7 +1,6 @@
 // The UI reaches the BFF only through its driving adapters: it calls server
 // functions and takes types from application/ and the kernel. Routes have their
-// own plugin. The legacy folders api/, backend/, functions/ and services/ stay
-// allowed until #137 moves them. See docs/architecture/README.md.
+// own plugin. See docs/architecture/README.md.
 
 pattern import_source($source) {
   or {
@@ -25,7 +24,7 @@ or {
   },
   import_source($source) where {
     $source <: r"['\"]~/server/.*['\"]",
-    not $source <: r"['\"]~/server/(?:[^/]+/adapters/functions/|[^/]+/application/|kernel/|api/|backend/|functions/|services/).*['\"]",
+    not $source <: r"['\"]~/server/(?:[^/]+/adapters/functions/|[^/]+/application/|kernel/).*['\"]",
     register_diagnostic(
       span = $source,
       message = "The UI imports from `src/server/` only server functions in `adapters/functions/`, and types from `application/` and the kernel."
