@@ -197,7 +197,7 @@ The app has no i18n setup yet; #31 adds it with locale detection (_planned_). Un
 
 ## Check in the running app
 
-1. Apply the migrations and start the backend: `moon run domain-migrations:migrate`, then `cargo run` in `apps/backend/`, both with `DATABASE_URL` set.
+1. Apply the migrations and start the backend: `moon run :migrate` with `AUTH_DATABASE_URL` and `DATABASE_URL` set, then `cargo run` in `apps/backend/` with `DATABASE_URL` set.
 2. Start the frontend: `BACKEND_URL=http://127.0.0.1:50051 bun run dev` in `apps/frontend/`, and open the URL it prints. Or run the whole stack with `moon run frontend:docker/up` and open http://127.0.0.1:3000.
 3. Check the page shows the result, and `curl -i <url>/api/v1/<path>` answers it as JSON with status 200.
 4. Stop the backend. Reload, and check the page shows the unreachable state, not an error page; the API route answers 503.
