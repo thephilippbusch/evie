@@ -18,6 +18,9 @@ afterEach(removeTempDirs);
 
 const CRATES = "apps/backend/crates";
 
+/** The first cargo and cargo-deny runs on a cold CI runner take seconds, past bun's 5 s default. */
+const CARGO_TIMEOUT_MS = 30_000;
+
 /** The cargo-deny binary that proto pinned, since proto's shim needs the repository's .prototools. */
 const cargoDenyDir = (): string => {
   const output = run(["proto", "bin", "cargo-deny"], { cwd: REPO_ROOT });
@@ -102,50 +105,70 @@ describe("check-crate-boundaries.sh", () => {
     expect(output.stdout).toContain("nothing to check");
   });
 
-  test("passes when contexts depend only on the kernel", () => {
-    const output = check(workspace([core, events(), rides()]));
+  test(
+    "passes when contexts depend only on the kernel",
+    () => {
+      const output = check(workspace([core, events(), rides()]));
 
-    expect(output.stderr).toBe("");
-    expect(output.code).toBe(0);
-  });
+      expect(output.stderr).toBe("");
+      expect(output.code).toBe(0);
+    },
+    CARGO_TIMEOUT_MS,
+  );
 
-  test("fails when a context depends on another context", () => {
-    const output = check(
-      workspace([core, events(), rides({ dependencies: ["backend-core", "backend-events"] })]),
-    );
+  test(
+    "fails when a context depends on another context",
+    () => {
+      const output = check(
+        workspace([core, events(), rides({ dependencies: ["backend-core", "backend-events"] })]),
+      );
 
-    expect(output.code).toBe(1);
-    expect(output.stderr).toContain(
-      `${CRATES}/rides/Cargo.toml: depends on the workspace crate \`backend-events\`; a context crate depends only on \`backend-core\``,
-    );
-  });
+      expect(output.code).toBe(1);
+      expect(output.stderr).toContain(
+        `${CRATES}/rides/Cargo.toml: depends on the workspace crate \`backend-events\`; a context crate depends only on \`backend-core\``,
+      );
+    },
+    CARGO_TIMEOUT_MS,
+  );
 
-  test("fails when the kernel depends on a workspace crate", () => {
-    const output = check(
-      workspace([{ ...core, dependencies: ["backend-events"] }, events({ dependencies: [] })]),
-    );
+  test(
+    "fails when the kernel depends on a workspace crate",
+    () => {
+      const output = check(
+        workspace([{ ...core, dependencies: ["backend-events"] }, events({ dependencies: [] })]),
+      );
 
-    expect(output.code).toBe(1);
-    expect(output.stderr).toContain("the kernel depends on none");
-  });
+      expect(output.code).toBe(1);
+      expect(output.stderr).toContain("the kernel depends on none");
+    },
+    CARGO_TIMEOUT_MS,
+  );
 
-  test("fails when a context depends on an infrastructure crate, even through another crate", () => {
-    const output = check(
-      workspace([
-        core,
-        { ...core, dir: "libs/helper", name: "helper", dependencies: ["tokio"] },
-        events({ dependencies: ["backend-core", "helper"] }),
-      ]),
-    );
+  test(
+    "fails when a context depends on an infrastructure crate, even through another crate",
+    () => {
+      const output = check(
+        workspace([
+          core,
+          { ...core, dir: "libs/helper", name: "helper", dependencies: ["tokio"] },
+          events({ dependencies: ["backend-core", "helper"] }),
+        ]),
+      );
 
-    expect(output.code).toBe(1);
-    expect(output.stderr).toContain("crate 'tokio = 0.1.0' is explicitly banned");
-  });
+      expect(output.code).toBe(1);
+      expect(output.stderr).toContain("crate 'tokio = 0.1.0' is explicitly banned");
+    },
+    CARGO_TIMEOUT_MS,
+  );
 
-  test("allows infrastructure crates as dev-dependencies", () => {
-    const output = check(workspace([core, events({ devDependencies: ["tokio"] })]));
+  test(
+    "allows infrastructure crates as dev-dependencies",
+    () => {
+      const output = check(workspace([core, events({ devDependencies: ["tokio"] })]));
 
-    expect(output.stderr).toBe("");
-    expect(output.code).toBe(0);
-  });
+      expect(output.stderr).toBe("");
+      expect(output.code).toBe(0);
+    },
+    CARGO_TIMEOUT_MS,
+  );
 });
