@@ -2,11 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 import { PingService } from "@evie/proto/evie/ping/v1/ping_pb";
 import { Cause, Effect, Exit, Layer } from "effect";
-import { BackendTransport } from "~/server/backend/backendTransport";
-import { PingClient, pingClientLive } from "./pingClient";
+import { BackendTransport } from "~/server/platform/backendTransport";
+import { PingBackend } from "~/server/system/application/ports/pingBackend";
+import { pingBackendGrpc } from "./pingBackendGrpc";
 
 const backendAnswering = (ping: () => { version: string }) =>
-  pingClientLive.pipe(
+  pingBackendGrpc.pipe(
     Layer.provide(
       Layer.succeed(
         BackendTransport,
@@ -22,9 +23,9 @@ const backendFailingWith = (code: Code) =>
     throw new ConnectError("the backend failed", code);
   });
 
-const ping = PingClient.use((client) => client.ping);
+const ping = PingBackend.use((backend) => backend.ping);
 
-describe("PingClient", () => {
+describe("pingBackendGrpc", () => {
   test("returns the backend's version", async () => {
     const backend = backendAnswering(() => ({ version: "0.1.0" }));
 
@@ -49,12 +50,12 @@ describe("PingClient", () => {
     expect(error._tag).toBe("BackendUnavailable");
   });
 
-  test("fails with BackendError and the code for any other status", async () => {
+  test("dies for any other status", async () => {
     const backend = backendFailingWith(Code.Internal);
 
-    const error = await Effect.runPromise(Effect.flip(ping).pipe(Effect.provide(backend)));
+    const exit = await Effect.runPromiseExit(ping.pipe(Effect.provide(backend)));
 
-    expect(error).toMatchObject({ _tag: "BackendError", code: Code.Internal });
+    expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
   });
 
   test("dies when the response has no version", async () => {

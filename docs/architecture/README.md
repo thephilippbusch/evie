@@ -97,7 +97,7 @@ apps/backend/
         └── <other_context>.rs   # driven: a port implemented through another context
 ```
 
-The ping and health scaffold predates this layout; #137 moves it. Until the first context crate exists, `apps/backend/crates/` is _planned_.
+The ping scaffold is the smallest example of this layout: the `system` context in `crates/system/`, with its gRPC adapter in `src/system/`. Health stays infrastructure in `src/health.rs`.
 
 ## BFF
 
@@ -123,7 +123,7 @@ apps/frontend/src/server/
 
 - `domain/` exists only when the context has orchestration rules. A use case that only composes backend calls needs no domain.
 - The frontend UI is exempt from the layers, and reaches the BFF only through driving adapters. Pages call the server functions in `adapters/functions/`. API routes under `src/routes/api/v1/` run an `adapters/http/` effect with `appRuntime`. Components import only types, with `import type`: results from `application/`, kernel types, or a server function's response from `adapters/functions/`.
-- The ping scaffold predates this layout; #137 moves it.
+- The ping scaffold is the smallest example of this layout: the `system` context in `src/server/system/`.
 
 ## Data flow
 
