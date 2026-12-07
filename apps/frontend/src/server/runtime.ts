@@ -1,9 +1,13 @@
 import { Layer, ManagedRuntime } from "effect";
 import { backendTransportLive } from "~/server/platform/backendTransport";
-import { pingClientLive } from "~/server/services/ping/pingClient";
+import { pingBackendGrpc } from "~/server/system/adapters/backend/pingBackendGrpc";
+import { getPingLive } from "~/server/system/application/getPing";
 
-/** Every live service of the server. The client services share one backend transport. */
-const appLayer = Layer.mergeAll(pingClientLive).pipe(Layer.provide(backendTransportLive));
+/** Every use case, provided with its backend adapters, which share one backend transport. */
+const appLayer = Layer.mergeAll(getPingLive).pipe(
+  Layer.provide(pingBackendGrpc),
+  Layer.provide(backendTransportLive),
+);
 
 /** Runs the server's effects. Only server functions and API routes use it. */
 export const appRuntime = ManagedRuntime.make(appLayer);

@@ -1,9 +1,9 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@evie/ui/card";
 import { useI18n } from "~/i18n/I18nProvider";
-import type { PingView } from "~/server/services/ping/pingView";
+import type { PingResult } from "~/server/system/application/ports/getPing";
 
 type PingStatusProps = {
-  readonly view: PingView;
+  readonly view: PingResult;
 };
 
 /** Shows the backend's version, or that the backend can't be reached. */
