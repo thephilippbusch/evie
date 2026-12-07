@@ -5,8 +5,8 @@ use testcontainers_modules::{
     testcontainers::{ContainerAsync, ImageExt, runners::AsyncRunner},
 };
 
-/// The PostgreSQL image the tests run against. Keep it equal to the one in
-/// `apps/backend/tests/common/mod.rs`.
+/// The PostgreSQL image the tests run against. Keep it equal to the ones in
+/// `apps/backend/tests/common/mod.rs` and `tools/entity-codegen/src/main.rs`.
 const POSTGRES_TAG: &str = "19-alpine";
 
 /// Starts an empty PostgreSQL in a container. Keep the container alive while

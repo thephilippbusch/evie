@@ -3,6 +3,10 @@
 //! only reads the config and wires these parts together.
 mod config;
 mod db;
+// Generated from the domain migrations by `moon run backend:codegen`. Every
+// table gets an entity, a prelude export and SeaORM's `ModelEx`, used or not.
+#[allow(dead_code, unused_imports)]
+mod entities;
 mod grpc;
 mod health;
 mod telemetry;

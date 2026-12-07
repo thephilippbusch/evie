@@ -90,6 +90,7 @@ apps/backend/
 └── src/                         # the backend app crate
     ├── main.rs, config.rs, telemetry.rs, db.rs, health.rs   # infrastructure
     ├── grpc.rs                  # the Tonic server and the composition root
+    ├── entities/                # SeaORM persistence models, generated from the migrations
     ├── <context>.rs
     └── <context>/               # the context's adapters
         ├── grpc.rs              # driving: the gRPC handler, proto <-> DTO, error -> Status

@@ -1,0 +1,16 @@
+[package]
+name = "entity-codegen"
+description = "Generates the backend's SeaORM entities from the domain migrations."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", default-features = false, features = ["std"] }
+domain-migrations = { path = "../../libs/domain-migrations" }
+sea-orm = { version = "2.0.4", default-features = false, features = ["runtime-tokio-rustls", "sqlx-postgres"] }
+# Pinned to the sea-orm version, so the entities match the runtime that reads them.
+sea-orm-cli = { version = "=2.0.4", default-features = false, features = ["codegen", "sqlx-postgres", "runtime-tokio-rustls"] }
+testcontainers-modules = { version = "0.15", features = ["postgres"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
