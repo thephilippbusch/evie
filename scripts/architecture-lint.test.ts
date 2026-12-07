@@ -193,6 +193,7 @@ describe("the UI", () => {
   test.each([
     'import { live } from "~/server/events/adapters/backend/live";',
     'import { appRuntime } from "~/server/runtime";',
+    'import type { PingView } from "~/server/services/ping/pingView";',
   ])("may not %s", (source) =>
     expectDenied(path, source, "The UI imports from `src/server/` only"),
   );
@@ -218,6 +219,7 @@ describe("routes", () => {
   test.each([
     'import { live } from "~/server/events/adapters/backend/live";',
     'import { Event } from "~/server/events/domain/event";',
+    'import { pingApi } from "~/server/api/ping/pingApi";',
   ])("may not %s", (source) => expectDenied(path, source, "Routes import from `src/server/` only"));
 
   test("never talk gRPC", () =>
