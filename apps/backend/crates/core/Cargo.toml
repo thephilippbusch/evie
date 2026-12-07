@@ -1,0 +1,8 @@
+[package]
+name = "backend-core"
+description = "The shared kernel of evie's backend contexts."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
