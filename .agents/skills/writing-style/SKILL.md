@@ -40,4 +40,4 @@ Write for a reader who is busy and new to the change. The root `AGENTS.md` and t
 
 ## Scope
 
-This skill covers English prose in the repository and on GitHub. Every user-facing text in the app exists in German and English, as the root `AGENTS.md` requires; this skill doesn't cover UI text.
+This skill covers English prose in the repository and on GitHub. Every user-facing text in the app exists in German and English, as the root `AGENTS.md` requires; the `i18n-text` skill covers UI text.

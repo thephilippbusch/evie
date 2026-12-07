@@ -15,11 +15,11 @@ src/
 │   └── AppShell.tsx                # layouts around pages
 ├── components/                     # Solid components, grouped by feature
 │   └── events/
-│       ├── EventCard.tsx
-│       └── eventCardTexts.ts
+│       └── EventCard.tsx           # reads its texts with useI18n()
 ├── stores/                         # Solid stores (createStore), by feature
 ├── contexts/                       # context providers
 ├── primitives/                     # reactive create* helpers, Solid's hooks
+├── i18n/                           # German and English dictionaries, I18nProvider, the locale
 ├── server/                         # all logic; runs only on the server
 │   ├── kernel/                           # types every context shares
 │   ├── platform/                         # transport, callBackend, apiResponse, auth
@@ -52,13 +52,12 @@ The UI shows data and reports what people do; it decides nothing a server functi
 import { createAsync, useParams } from "@solidjs/router";
 import { Show } from "solid-js";
 import { EventCard } from "~/components/events/EventCard";
-import { eventCardTexts } from "~/components/events/eventCardTexts";
 import { getEvent } from "~/server/events/adapters/functions/getEvent";
 
 const EventPage = () => {
   const params = useParams<{ eventId: string }>();
   const event = createAsync(() => getEvent(params.eventId));
-  return <Show when={event()}>{(view) => <EventCard view={view()} texts={eventCardTexts.en} />}</Show>;
+  return <Show when={event()}>{(view) => <EventCard view={view()} />}</Show>;
 };
 
 export default EventPage;

@@ -14,6 +14,7 @@
     "@connectrpc/connect-node": "^2.3.0",
     "@evie/proto": "workspace:*",
     "@evie/ui": "workspace:*",
+    "@solid-primitives/i18n": "^2.2.1",
     "@solidjs/router": "^1.0.3",
     "@solidjs/start": "^2.2.2",
     "effect": "^4.1.5",
