@@ -40,7 +40,7 @@ tasks:
       mergeArgs: 'replace'
 
   format:
-    command: 'cargo fmt -p backend -p backend-core'
+    command: 'cargo fmt -p backend -p backend-core -p backend-system'
     options:
       mergeArgs: 'replace'
 
@@ -60,7 +60,7 @@ tasks:
 
   # The inherited check, plus the architecture check.
   check:
-    command: 'cargo fmt --check -p backend -p backend-core'
+    command: 'cargo fmt --check -p backend -p backend-core -p backend-system'
     options:
       mergeArgs: 'replace'
     deps:
