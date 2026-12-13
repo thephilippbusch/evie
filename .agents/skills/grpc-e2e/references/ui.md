@@ -12,7 +12,7 @@ The example is ping, in the `system` context #137 moves the scaffold to. Until t
 | `server/system/adapters/http/pingApi.ts`      | the result as a JSON `Response` with its status code            |
 | `routes/api/v1/ping.ts`                       | the API route, `GET /api/v1/ping`                               |
 | `components/ping/PingStatus.tsx`              | the component that shows the result                             |
-| `components/ping/pingStatusTexts.ts`          | the component's texts in German and English                     |
+| `i18n/dictionaries/{en,de}.ts`                | the component's texts in English and German                     |
 | `routes/index.tsx`                            | the page: loads with the server function, renders the component |
 
 ## Use case and server function
@@ -114,29 +114,23 @@ The component switches on `_tag` and closes the switch with `satisfies never`, s
 ```tsx
 // src/components/ping/PingStatus.tsx
 import { Card, CardDescription, CardHeader, CardTitle } from "@evie/ui/card";
+import { useI18n } from "~/i18n/I18nProvider";
 import type { PingResult } from "~/server/system/application/ports/getPing";
-
-/** The texts of the backend status, in the reader's language. */
-export type PingStatusTexts = {
-  readonly title: string;
-  readonly version: (version: string) => string;
-  readonly unreachable: string;
-};
 
 type PingStatusProps = {
   readonly view: PingResult;
-  readonly texts: PingStatusTexts;
 };
 
 export const PingStatus = (props: PingStatusProps) => {
+  const { t } = useI18n();
   const description = () => {
     const view = props.view;
     switch (view._tag) {
       case "Reachable":
-        return <CardDescription>{props.texts.version(view.version)}</CardDescription>;
+        return <CardDescription>{t("ping.version", view.version)}</CardDescription>;
       case "Unreachable":
         // A status role, so screen readers announce the outage.
-        return <CardDescription role="status">{props.texts.unreachable}</CardDescription>;
+        return <CardDescription role="status">{t("ping.unreachable")}</CardDescription>;
       default:
         return view satisfies never;
     }
@@ -144,7 +138,7 @@ export const PingStatus = (props: PingStatusProps) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle as="h1">{props.texts.title}</CardTitle>
+        <CardTitle as="h1">{t("ping.title")}</CardTitle>
         {description()}
       </CardHeader>
     </Card>
@@ -152,37 +146,18 @@ export const PingStatus = (props: PingStatusProps) => {
 };
 ```
 
-```ts
-// src/components/ping/pingStatusTexts.ts
-import type { PingStatusTexts } from "./PingStatus";
-
-export const pingStatusTexts = {
-  de: {
-    title: "Backend",
-    version: (version) => `Backend-Version ${version}`,
-    unreachable: "Das Backend ist gerade nicht erreichbar. Versuche es später noch einmal.",
-  },
-  en: {
-    title: "Backend",
-    version: (version) => `Backend version ${version}`,
-    unreachable: "The backend can't be reached right now. Try again later.",
-  },
-} satisfies Record<"de" | "en", PingStatusTexts>;
-```
-
 ```tsx
 // src/routes/index.tsx
 import { createAsync, type RouteDefinition } from "@solidjs/router";
 import { Show } from "solid-js";
 import { PingStatus } from "~/components/ping/PingStatus";
-import { pingStatusTexts } from "~/components/ping/pingStatusTexts";
 import { getPing } from "~/server/system/adapters/functions/getPing";
 
 export const route = { preload: () => getPing() } satisfies RouteDefinition;
 
 const Home = () => {
   const ping = createAsync(() => getPing());
-  return <Show when={ping()}>{(view) => <PingStatus view={view()} texts={pingStatusTexts.en} />}</Show>;
+  return <Show when={ping()}>{(view) => <PingStatus view={view()} />}</Show>;
 };
 
 export default Home;
@@ -192,8 +167,7 @@ export default Home;
 
 ## Texts
 
-Every text the page shows exists in German and English. Components take their texts as props; `@evie/ui` holds none. The API route returns data, never texts: the mobile apps translate the `_tag`.
-The app has no i18n setup yet; #31 adds it with locale detection (_planned_). Until then, keep a `de` and an `en` object per component, as `pingStatusTexts.ts` above does. The page renders `en` only until #31 adds locale detection, which then picks the object.
+Every text the page shows exists in German and English, in the dictionaries in `src/i18n/dictionaries/`. Add them with the `i18n-text` skill; components read them with `useI18n()`. `@evie/ui` holds no texts. The API route returns data, never texts: the mobile apps translate the `_tag`.
 
 ## Check in the running app
 

@@ -88,10 +88,10 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@evie/ui/dial
 
 <Dialog>
   <DialogTrigger as={Button} variant="brand">
-    {texts.book}
+    {t("bookings.book")}
   </DialogTrigger>
-  <DialogContent closeLabel={texts.close}>
-    <DialogTitle>{texts.bookTitle}</DialogTitle>
+  <DialogContent closeLabel={t("bookings.close")}>
+    <DialogTitle>{t("bookings.bookTitle")}</DialogTitle>
     {/* the booking form */}
   </DialogContent>
 </Dialog>;

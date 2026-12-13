@@ -5,7 +5,7 @@ Every control, dialog and field needs a name a screen reader can announce. `@evi
 | Element                                 | Where its name comes from                                                           |
 | --------------------------------------- | ----------------------------------------------------------------------------------- |
 | button or link with text                | its children                                                                        |
-| icon-only button                        | `aria-label` from the app: `<Button size="icon" aria-label={texts.edit}>`           |
+| icon-only button                        | `aria-label` from the app: `<Button size="icon" aria-label={t("events.edit")}>`     |
 | control the component renders by itself | a required prop, such as `closeLabel` on `DialogContent`                            |
 | dialog, alert dialog                    | its `…Title` part, which Kobalte links with `aria-labelledby`; always render one    |
 | text field, select, checkbox            | the Kobalte `Label` part, with `Description` and `ErrorMessage` linked the same way |

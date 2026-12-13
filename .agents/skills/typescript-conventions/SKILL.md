@@ -17,7 +17,7 @@ Stack-specific patterns belong to their own skills: Effect services, layers, `Co
 
 ## Structure
 
-- An app's `src/` splits by role first: `server/` for all logic, the UI by Solid concept (`components/`, `layouts/`, `stores/`, `contexts/`, `primitives/`), and `routes/` for routing. `server/` splits by bounded context, then layer, as the `clean-architecture` skill lays out: `server/events/application/`. The UI folders split by feature: `components/events/`.
+- An app's `src/` splits by role first: `server/` for all logic, the UI by Solid concept (`components/`, `layouts/`, `stores/`, `contexts/`, `primitives/`), `i18n/` for the texts, and `routes/` for routing. `server/` splits by bounded context, then layer, as the `clean-architecture` skill lays out: `server/events/application/`. The UI folders split by feature: `components/events/`.
 - The UI holds as little logic as possible. Routes stay thin: they load data from server functions and pass it to components as props. Components and layouts import from `server/` only with `import type`.
 - Pure helpers that server and UI both use and that belong to no feature go in `src/lib/`.
 - One concept per module: a file exports one main thing plus its own types. A second concept gets its own file.

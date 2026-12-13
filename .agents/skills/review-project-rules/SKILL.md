@@ -36,7 +36,8 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 **German and English**
 
 - Every new or changed user-facing text exists in German and English: UI labels, messages, errors shown to users, emails, page titles.
-- No user-facing text is hard-coded in a component; both languages have the same keys.
+- Every UI text goes through the i18n layer, as the `i18n-text` skill describes: a key in both `apps/frontend/src/i18n/dictionaries/de.ts` and `en.ts`, read with `t` from `useI18n()`. No literal text in a component, layout or page, including accessible names and `alt` texts.
+- `@evie/ui` components hold no texts, and API routes under `/api/v1/` return a `_tag`, never a text.
 
 **Accessibility**
 
