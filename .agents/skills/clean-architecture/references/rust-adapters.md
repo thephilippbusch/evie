@@ -88,7 +88,7 @@ mod tests {
 
 ### Driven: the repository on SeaORM
 
-Maps between the domain entity and the generated persistence model, and turns `DbErr` into the port error, logged once here. The generated entities come from #127 (_planned_); only the owning context's adapter uses them.
+Maps between the domain entity and the generated persistence model, and turns `DbErr` into the port error, logged once here. The entities in `src/entities/` are generated from the migrations by `moon run backend:codegen`, as the `seaorm-migration` skill describes; only the owning context's adapter uses them.
 
 ```rust
 // apps/backend/src/events/persistence.rs

@@ -212,6 +212,7 @@ describe("pre-tool-use.ts", () => {
       "cp a .release-please-manifest.json",
       "install a libs/proto/gen/x",
       "ln -s x libs/proto/gen/y",
+      "echo x >> apps/backend/src/entities/prelude.rs",
       "sed -i 's/a/b/' CHANGELOG.md",
       "perl -i -pe 's/a/b/' CHANGELOG.md",
       "truncate -s0 changelog.md",
@@ -253,6 +254,7 @@ describe("pre-tool-use.ts", () => {
       ["Write", "file_path", repo.join("libs/proto/gen/rust/x.rs")],
       ["MultiEdit", "file_path", "apps/web/changelog.MD"],
       ["NotebookEdit", "notebook_path", "libs/proto/gen/n.ipynb"],
+      ["Write", "file_path", repo.join("apps/backend/src/entities/place.rs")],
       ["Edit", "file_path", "./x/../.release-please-manifest.json"],
     ] as const) {
       const output = edit(repo, tool, key, path);

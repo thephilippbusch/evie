@@ -19,6 +19,7 @@ The backend starts without a database and never migrates. The [`domain-migration
 | `src/health.rs`       | Pings the database and sets the health status                                                                                                    |
 | `src/grpc.rs`         | The Tonic server, graceful shutdown, and the composition root that builds adapters, use cases and handlers                                       |
 | `src/grpc/ping.rs`    | `PingApi`, the ping scaffold; #137 moves it into a `system` context                                                                              |
+| `src/entities/`       | The SeaORM entities, generated from the domain migrations by `codegen`; committed, never edited by hand                                          |
 | `src/<context>/`      | The adapters of one bounded context: `grpc.rs` (driving), `persistence.rs` and adapters to other contexts (driven) (_planned_)                   |
 | `crates/core/`        | `backend-core`, the shared kernel: IDs, `Actor`, time (_planned_)                                                                                |
 | `crates/deny.toml`    | The cargo-deny bans for the crates in `crates/`: no infrastructure crate                                                                         |
@@ -48,8 +49,10 @@ The tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `moon run backend:build`              | Compile the crate                                                                                          |
 | `moon run backend:lint`               | Lint with clippy                                                                                           |
-| `moon run backend:check`              | Run `lint` (clippy also checks the types) and `check-architecture`, then check the formatting with rustfmt |
+| `moon run backend:check`              | Run `lint` (clippy checks the types too), `check-architecture` and `check-codegen`, then the rustfmt check |
 | `moon run backend:check-architecture` | Check the crates in `crates/` with cargo-deny: no infrastructure crate, no other context                   |
+| `moon run backend:codegen`            | Regenerate `src/entities/` from the migrations with `tools/entity-codegen`; Docker must run                |
+| `moon run backend:check-codegen`      | Fail when `src/entities/` differs from what `codegen` writes; writes nothing                               |
 | `moon run backend:test`               | Run the unit and integration tests; Docker must run for the PostgreSQL container                           |
 | `moon run backend:format`             | Format the crate with rustfmt                                                                              |
 | `moon run backend:docker/build`       | Build the `backend` and `migrate` Docker images                                                            |
@@ -59,6 +62,7 @@ The tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared
 
 - Put code in its bounded context and layer with the `clean-architecture` skill; `moon run backend:check-architecture` checks the crates' dependencies with cargo-deny; it is part of `backend:check`. Follow the `rust-conventions` skill for style.
 - Add or change an RPC end to end with the `grpc-e2e` skill.
+- Never edit `src/entities/`. Change the schema with a migration and the `seaorm-migration` skill, then run `moon run backend:codegen`; `check-codegen` fails on stale or hand-edited entities.
 - Run the backend locally with `cargo run` in `apps/backend/`, with `DATABASE_URL` set. Apply the migrations first with `moon run domain-migrations:migrate`.
 - Or run it in Docker with `moon run backend:docker/up`, or the whole stack with `docker compose --profile '*' up` at the repository root. The `migrate` service applies the migrations, then the backend starts on the stack's network only, with no host port.
 - The root `Dockerfile` builds the images: the `backend` target for the backend and `migrate` for the one-shot migrations, both in the `backend` profile of `compose.yaml` and the `backend` group of `docker-bake.hcl`: `docker buildx bake backend` builds both. They are built from a moon scaffold: keep `dependsOn` in `moon.yml` complete, since `moon docker scaffold` copies only the sources of the backend and its `dependsOn`.

@@ -2,7 +2,7 @@
 
 ## Layout
 
-Group by bounded context first, as the `clean-architecture` skill lays out: one crate per context in `apps/backend/crates/`, and one module per context for its adapters in the app crate. Inside a context crate, the layer modules `domain` and `application`. A module with children is `name.rs` plus a `name/` folder; never `name/mod.rs`. The exceptions are `tests/common/mod.rs` and `libs/proto/gen/rust/mod.rs`, which the `proto-codegen` tool generates.
+Group by bounded context first, as the `clean-architecture` skill lays out: one crate per context in `apps/backend/crates/`, and one module per context for its adapters in the app crate. Inside a context crate, the layer modules `domain` and `application`. A module with children is `name.rs` plus a `name/` folder; never `name/mod.rs`. The exceptions are `tests/common/mod.rs` and the generated `libs/proto/gen/rust/mod.rs` and `apps/backend/src/entities/mod.rs`.
 
 ```text
 apps/backend/
