@@ -17,8 +17,8 @@ The entities are protected from hand edits. A change to an entity is a change to
 Once, the first time the backend touches a domain table:
 
 1. Turn on the column types the backend needs, e.g. in `apps/backend/`: `cargo add sea-orm --features with-uuid,with-chrono` and `cargo add uuid --features v4`. Without them, the generated entity of a `uuid` or `timestamptz` column doesn't compile.
-2. Add the migrations as a dev dependency, so integration tests can migrate their database: `cargo add --dev --path ../../libs/domain-migrations`. The backend itself never migrates.
-3. Update the sentence about `domain-migrations` under Purpose in `apps/backend/AGENTS.md`, so it names the dev dependency.
+2. Add the migrations as a dev dependency, so integration tests can migrate their database: in `apps/backend/`, `cargo add --dev --path migrations`. The backend itself never migrates.
+3. Update the sentence about the `backend-migrations` dev dependency under Purpose in `apps/backend/AGENTS.md`, so it says the backend has it.
 4. Commit `Cargo.lock` with the change.
 
 ## Using it

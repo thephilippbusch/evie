@@ -56,7 +56,7 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 
 **Schemas**
 
-- SeaORM owns the domain schema: `libs/domain-migrations` holds its migrations, and the backend app crate its generated persistence models. These are not domain entities; see `docs/architecture/glossary.md`.
+- SeaORM owns the domain schema: the `backend-migrations` crate in `apps/backend/migrations/` holds its migrations, and the backend app crate its generated persistence models. These are not domain entities; see `docs/architecture/glossary.md`.
 - Drizzle owns the `auth` schema and nothing else.
 - No foreign keys between the two schemas. The domain stores the BetterAuth user ID as an opaque value, with no join to `auth` tables.
 

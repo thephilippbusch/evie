@@ -1,29 +1,30 @@
 ---
 name: seaorm-migration
-description: Adds a SeaORM migration to evie's domain schema in libs/domain-migrations, with a working down and its tests, regenerates the backend's SeaORM entities and prepares the backend to read the table. Use when adding or changing a domain table, column, index or enum, or when asked to write, apply or roll back a database migration or generate the entities.
+description: Adds a SeaORM migration to evie's domain schema in apps/backend/migrations, with a working down and its tests, regenerates the backend's SeaORM entities and prepares the backend to read the table. Use when adding or changing a domain table, column, index or enum, or when asked to write, apply or roll back a database migration or generate the entities.
 ---
 
 # SeaORM migration
 
-The `domain-migrations` crate owns the domain schema; the backend never migrates on start. Read `libs/domain-migrations/AGENTS.md` first.
+The `backend-migrations` crate in `apps/backend/migrations/` owns the domain schema; the backend never migrates on start. Read `apps/backend/AGENTS.md` first.
 Not for the `auth` schema: Drizzle in the frontend owns it.
 
 | Read                                               | When you                                                           |
 | -------------------------------------------------- | ------------------------------------------------------------------ |
 | [references/migration.md](references/migration.md) | write the migration file: create, alter, index, enum, `down`       |
-| [references/testing.md](references/testing.md)     | extend `tests/migrate.rs`                                          |
+| [references/testing.md](references/testing.md)     | extend `migrations/tests/migrate.rs`                               |
 | [references/entity.md](references/entity.md)       | generate the entities and read or write the table from the backend |
 
 ## Steps
 
 1. Name the migration `m<YYYYMMDD>_<HHMMSS>_<change>`, with the current UTC time from `date -u +%Y%m%d_%H%M%S`. `<change>` is snake_case and starts with a verb: `create_place`, `add_place_capacity`.
-2. Create `libs/domain-migrations/src/<name>.rs` with one `Migration`: `up` makes the change, `down` undoes it. Write it by hand from [references/migration.md](references/migration.md); the CLI's `generate` template doesn't match this crate.
-3. Register it in `libs/domain-migrations/src/lib.rs`: a `mod <name>;` line, and `Box::new(<name>::Migration)` as the last entry of `Migrator::migrations`.
-4. Extend `libs/domain-migrations/tests/migrate.rs` with [references/testing.md](references/testing.md).
-5. Check with `moon run domain-migrations:check domain-migrations:test`. The tests start PostgreSQL with testcontainers, so Docker must run. Use the `moon-run` skill.
-6. Apply it to your local database: `moon run :migrate`, with `DATABASE_URL` and `AUTH_DATABASE_URL` set in the environment. It applies the auth migrations first.
-7. Check `down` against the same database: in `libs/domain-migrations/`, run `cargo run -- down`, then `moon run :migrate` again.
+2. Create `apps/backend/migrations/src/<name>.rs` with one `Migration`: `up` makes the change, `down` undoes it. Write it by hand from [references/migration.md](references/migration.md); the CLI's `generate` template doesn't match this crate.
+3. Register it in `apps/backend/migrations/src/lib.rs`: a `mod <name>;` line, and `Box::new(<name>::Migration)` as the last entry of `Migrator::migrations`.
+4. Extend `apps/backend/migrations/tests/migrate.rs` with [references/testing.md](references/testing.md).
+5. Run the tests with `moon run backend:test`. They start PostgreSQL with testcontainers, so Docker must run. Use the `moon-run` skill.
+6. Apply it to your local database: `moon run backend:migrate`, with `DATABASE_URL` set in the environment.
+7. Check `down` against the same database: in `apps/backend/`, run `cargo run -p backend-migrations -- down`, then `moon run backend:migrate` again.
 8. Generate the backend's entities: `moon run backend:codegen`, then commit `apps/backend/src/entities/` with the migration. Never edit the entities by hand. If the backend reads or writes the table, follow the rest of [references/entity.md](references/entity.md).
+9. Check with `moon run backend:check backend:test`. `backend:check` includes `check-codegen`, which fails until step 8 is done.
 
 ## Schema conventions
 
@@ -45,4 +46,4 @@ Not for the `auth` schema: Drizzle in the frontend owns it.
 
 ## Output
 
-The new migration file, its line in `src/lib.rs`, the extended `tests/migrate.rs`, the regenerated `apps/backend/src/entities/` and, if the backend uses the table, the steps of [references/entity.md](references/entity.md), with `moon run domain-migrations:check domain-migrations:test backend:check-codegen` passing.
+The new migration file, its line in `migrations/src/lib.rs`, the extended `migrations/tests/migrate.rs`, the regenerated `apps/backend/src/entities/` and, if the backend uses the table, the steps of [references/entity.md](references/entity.md), with `moon run backend:check backend:test` passing.
