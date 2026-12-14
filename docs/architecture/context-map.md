@@ -20,7 +20,7 @@ Status: draft. The contexts follow the milestones up to v2. Only `system` exists
 
 The shared kernel (`backend-core`) holds what all of them use: `UserId`, the `Actor` (who acts, and for whom), and time.
 
-Sign-up, sign-in and sessions are not a context. BetterAuth handles them in the BFF, in the `auth` schema, as infrastructure. The backend receives the verified `UserId` and stores it as an opaque value.
+Sign-up, sign-in and sessions are not a context. BetterAuth handles them in the BFF, in the `auth` schema, as infrastructure in `platform/auth`. The BFF's `accounts` context reads the session to tell the pages who is signed in. The backend receives the verified `UserId` and stores it as an opaque value.
 
 ## Language
 
@@ -66,6 +66,7 @@ Copies instead of references: `accommodations` copies a host location from `acco
 
 The BFF cuts its contexts by what its clients need, not by the backend's contexts. A BFF context may call several backend contexts, such as an event page that combines `events`, `attendance` and `accommodations`. Its domain layer holds the orchestration entities of that view, never copies of backend entities.
 
-| BFF context | Calls backend contexts | For                                                                                   | Language                                                       |
-| ----------- | ---------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `system`    | `system`               | the ping page and `GET /api/v1/ping`: the backend's version, or that it's unreachable | [CONTEXT.md](../../apps/frontend/src/server/system/CONTEXT.md) |
+| BFF context | Calls backend contexts | For                                                                                   | Language                                                         |
+| ----------- | ---------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `system`    | `system`               | the ping page and `GET /api/v1/ping`: the backend's version, or that it's unreachable | [CONTEXT.md](../../apps/frontend/src/server/system/CONTEXT.md)   |
+| `accounts`  | none yet               | the current user from the BetterAuth session, for the app shell and the sign-in pages | [CONTEXT.md](../../apps/frontend/src/server/accounts/CONTEXT.md) |
