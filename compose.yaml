@@ -4,9 +4,11 @@
 #   moon run <app>:docker/up           # one app and the services it needs
 #
 # Every app has a profile with its own services and the ones it calls;
-# services without a profile, such as postgres, always start. CI builds the
-# images with buildx bake, which also reads docker-bake.hcl for the layer cache
-# and the groups of apps with more than one image.
+# services without a profile, such as postgres, always start. An app's images
+# build from its own apps/<app>/Dockerfile, with the repository root as the
+# context: `serve` for the app and `migrate` for the schema it owns. CI builds
+# the images with buildx bake, which also reads docker-bake.hcl for the layer
+# cache and the groups of apps with more than one image.
 #
 # The credentials below are for local development only. Never reuse them for
 # a shared or deployed database. scripts/postgres-init-roles.sh creates the
@@ -51,7 +53,8 @@ services:
     profiles: ['backend', 'frontend']
     build:
       context: .
-      target: backend-migrate
+      dockerfile: apps/backend/Dockerfile
+      target: migrate
     environment:
       DATABASE_URL: postgres://evie_backend:evie_backend@postgres:5432/evie
     depends_on:
@@ -63,7 +66,8 @@ services:
     profiles: ['backend', 'frontend']
     build:
       context: .
-      target: backend
+      dockerfile: apps/backend/Dockerfile
+      target: serve
     environment:
       DATABASE_URL: postgres://evie_backend:evie_backend@postgres:5432/evie
       LOG_FORMAT: pretty
@@ -77,7 +81,8 @@ services:
     profiles: ['frontend']
     build:
       context: .
-      target: frontend-migrate
+      dockerfile: apps/frontend/Dockerfile
+      target: migrate
     environment:
       AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
     depends_on:
@@ -88,7 +93,8 @@ services:
     profiles: ['frontend']
     build:
       context: .
-      target: frontend
+      dockerfile: apps/frontend/Dockerfile
+      target: serve
     environment:
       BACKEND_URL: http://backend:50051
       AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
