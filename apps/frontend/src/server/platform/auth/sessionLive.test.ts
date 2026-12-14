@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { ConfigProvider, type Effect, Layer, ManagedRuntime, Option } from "effect";
+import { ConfigProvider, Effect, Layer, Logger, ManagedRuntime, Option } from "effect";
 import postgres from "postgres";
 import { Session } from "~/server/kernel/session";
 import { authDatabaseLive } from "./authDatabase";
@@ -16,6 +16,22 @@ const IMAGE = "postgres:19-alpine";
 const INIT_ROLES = join(import.meta.dir, "../../../../../../scripts/postgres-init-roles.sh");
 const MIGRATIONS = join(import.meta.dir, "../../../../drizzle");
 const BASE_URL = "http://127.0.0.1:3000";
+
+/** Session and Auth on the database at `url`, as runtime.ts wires them. */
+const authLayerFor = (url: string) =>
+  sessionLive.pipe(
+    Layer.provideMerge(authLive),
+    Layer.provide(authDatabaseLive),
+    Layer.provide(
+      ConfigProvider.layer(
+        ConfigProvider.fromUnknown({
+          AUTH_DATABASE_URL: url,
+          BETTER_AUTH_SECRET: "test-only-secret-with-at-least-32-characters",
+          BETTER_AUTH_URL: BASE_URL,
+        }),
+      ),
+    ),
+  );
 
 let container: StartedPostgreSqlContainer;
 let runtime: ManagedRuntime.ManagedRuntime<Session | Auth, unknown>;
@@ -60,20 +76,7 @@ beforeAll(async () => {
   });
   await client.end();
 
-  const config = ConfigProvider.layer(
-    ConfigProvider.fromUnknown({
-      AUTH_DATABASE_URL: url,
-      BETTER_AUTH_SECRET: "test-only-secret-with-at-least-32-characters",
-      BETTER_AUTH_URL: BASE_URL,
-    }),
-  );
-  runtime = ManagedRuntime.make(
-    sessionLive.pipe(
-      Layer.provideMerge(authLive),
-      Layer.provide(authDatabaseLive),
-      Layer.provide(config),
-    ),
-  );
+  runtime = ManagedRuntime.make(authLayerFor(url));
 }, 120_000);
 
 afterAll(async () => {
@@ -124,6 +127,26 @@ describe("sessionLive", () => {
     );
 
     expect(Option.isNone(user)).toBe(true);
+  });
+
+  test("fails with AuthUnavailable when the database is down, and keeps the token out of the log", async () => {
+    const headers = headersWithCookiesOf(await signUp("down@evie.test"));
+    const [token] = (headers.get("cookie") ?? "").replace(/^[^=]*=/, "").split(".");
+    const messages: Array<unknown> = [];
+    const captureLogs = Logger.layer([Logger.make(({ message }) => messages.push(message))]);
+
+    // Nothing listens on port 1, so every query fails to connect.
+    const error = await Effect.runPromise(
+      Effect.flip(Session.use((session) => session.current(headers))).pipe(
+        Effect.provide(authLayerFor("postgres://evie_auth:evie_auth@127.0.0.1:1/evie")),
+        Effect.provide(captureLogs),
+      ),
+    );
+
+    expect(error._tag).toBe("AuthUnavailable");
+    expect(token).not.toBe("");
+    expect(messages).not.toHaveLength(0);
+    expect(JSON.stringify(messages)).not.toContain(token);
   });
 
   test("returns None after sign-out", async () => {

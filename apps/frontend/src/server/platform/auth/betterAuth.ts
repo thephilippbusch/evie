@@ -27,4 +27,9 @@ export const makeAuth = ({ db, schema, secret, baseURL }: AuthOptions) =>
     secret,
     baseURL,
     emailAndPassword: { enabled: true },
+    logger: {
+      // BetterAuth passes the error as an extra argument, and Drizzle's errors quote the query's
+      // parameters, such as session tokens. Only the message is safe to log.
+      log: (level, message) => console[level](`[Better Auth] ${message}`),
+    },
   });
