@@ -81,7 +81,7 @@ export const getInvite = query(async (params: unknown): Promise<GetInviteRespons
 - Take arguments as `unknown` and decode them first: anyone can call a server function or an API route with any input.
 - `"use server"` is the first statement of the function body. SolidStart runs the body on the server and gives the browser a stub that calls it.
 - Use `query` from `@solidjs/router` for reads, with a unique key; routes load them with `createAsync`. Use `action` for writes.
-- A server function that reads or changes someone's data gets the BetterAuth session first and fails without one, and passes the user to the use case in its command or query. Sign-in comes with #30 and passing the verified user to the backend with #34 (_planned_); until then, server functions and API routes serve only public data.
+- A server function that reads or changes someone's data gets the user first, through the kernel's `Session` port: `Session.use((session) => session.current(headers))`, with the headers from `getRequestEvent()` in the server function body, passed to the handler so tests can stub `Session`. `None` fails with `Unauthenticated` from `kernel/errors.ts`; the handler passes the user to the use case in its command or query. `accounts/adapters/functions/getCurrentUser.ts` shows the pattern. Passing the verified user to the backend comes with #34 (_planned_); until then, backend calls serve only public data.
 - A failure that is left rejects the promise and reaches the nearest Solid `ErrorBoundary`. Log it once at that boundary with `Effect.tapCause(Effect.logError)`.
 - Import services and `appRuntime` only in the server function file, and use them only inside the `"use server"` body, so they stay out of the browser bundle. After `moon run frontend:build`, check that the gRPC client stayed out of the browser bundle: `grep -rlE "http2|__vite-browser-external" apps/frontend/.output/public` prints nothing. `@connectrpc/connect-node` imports `node:http2`, and Vite leaves one of the two strings in any browser chunk that pulls it in.
 
@@ -112,7 +112,7 @@ export const GET = (event: APIEvent) => appRuntime.runPromise(inviteApi(event.pa
 - The body is the result itself, the same data the server function returns. Pick the status from the `_tag`: 200 for success, 400 for input that doesn't decode, 404 for something that doesn't exist, 503 while the backend can't be reached.
 - An HTTP adapter may reuse a server function's handler when the input is the same, as above; otherwise it decodes its own input with the port's `Schema`.
 - The route only runs the effect; the status mapping lives in `adapters/http/`, where `bun test` can load it. Test one case per status code with a stub inbound port.
-- API routes check the same session and access as server functions; until #30 they serve only public data.
+- API routes check the same session and access as server functions, with `event.request.headers`. BetterAuth's own endpoints under `/api/auth/*` run through `handleAuthRequest` in `runtime.ts`.
 - Check it in the running app with `curl -i http://127.0.0.1:3000/api/v1/<path>`.
 
 ## Using it in a page
