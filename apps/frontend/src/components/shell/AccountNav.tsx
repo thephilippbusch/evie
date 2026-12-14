@@ -2,7 +2,7 @@ import { Button } from "@evie/ui/button";
 import { A } from "@solidjs/router";
 import { Match, Switch } from "solid-js";
 import { useI18n } from "~/i18n/I18nProvider";
-import type { CurrentUser } from "~/server/accounts/application/currentUser";
+import type { CurrentUser } from "~/server/accounts/application/ports/getCurrentUser";
 
 type AccountNavProps = {
   /** Undefined while it loads; the nav stays empty until then. */

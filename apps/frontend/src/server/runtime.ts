@@ -1,4 +1,5 @@
 import { Layer, ManagedRuntime } from "effect";
+import { getCurrentUserLive } from "~/server/accounts/application/getCurrentUser";
 import { authDatabaseLive } from "~/server/platform/auth/authDatabase";
 import { authHandler } from "~/server/platform/auth/authHandler";
 import { authLive } from "~/server/platform/auth/authLive";
@@ -8,12 +9,14 @@ import { pingBackendGrpc } from "~/server/system/adapters/backend/pingBackendGrp
 import { getPingLive } from "~/server/system/application/getPing";
 
 /**
- * Every use case, provided with its backend adapters, which share one backend transport, and the
- * session. `Auth` stays in the output for the `/api/auth/*` route.
+ * Every use case, provided with its backend adapters, which share one backend transport, and with
+ * the session on BetterAuth. `Session` stays in the output for server functions that check the
+ * user, and `Auth` for the `/api/auth/*` route.
  */
-const appLayer = Layer.mergeAll(getPingLive, sessionLive).pipe(
+const appLayer = Layer.mergeAll(getPingLive, getCurrentUserLive).pipe(
   Layer.provide(pingBackendGrpc),
   Layer.provide(backendTransportLive),
+  Layer.provideMerge(sessionLive),
   Layer.provideMerge(authLive),
   Layer.provide(authDatabaseLive),
 );
