@@ -4,7 +4,7 @@ layer: 'tool'
 language: 'rust'
 project:
   title: 'entity-codegen'
-  description: "Generates the backend's SeaORM entities in apps/backend/src/entities from the domain migrations; run by the backend codegen tasks."
+  description: "Generates the backend's SeaORM entities in apps/backend/src/entities from the backend migrations; run by the backend codegen tasks."
 
 # Projects this one uses, so affected checks reach their dependents. The
 # migrations it applies live in apps/backend/migrations; the backend lists this

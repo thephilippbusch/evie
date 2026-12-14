@@ -9,7 +9,7 @@ Work is tracked in [GitHub milestones](https://github.com/thephilippbusch/evie/m
 
 | Path                 | Contents                                                                                                                                                                                                                                                                                     |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/`              | Deployable apps, each with an app image and a migrate image for the schema it owns: [`frontend`](apps/frontend/AGENTS.md) (SolidStart + BFF, Drizzle migrations of `auth`), [`backend`](apps/backend/AGENTS.md) (Rust gRPC, SeaORM migrations of the domain)                                 |
+| `apps/`              | Deployable apps, each with an app image and a migrate image for the schema it owns: [`frontend`](apps/frontend/AGENTS.md) (SolidStart + BFF, Drizzle migrations of `auth`), [`backend`](apps/backend/AGENTS.md) (Rust gRPC, SeaORM migrations of the backend schema)                         |
 | `libs/`              | Libraries for apps, never deployed: [`proto`](libs/proto/AGENTS.md) (protobuf definitions and generated code), [`ui`](libs/ui/AGENTS.md) (components on Kobalte and design tokens); shared crates and packages (_planned_)                                                                   |
 | `tools/`             | Development tools for apps and libraries, such as code generators; never deployed or used in production: [`proto-codegen`](tools/proto-codegen/AGENTS.md) (generates the code in `libs/proto`), [`entity-codegen`](tools/entity-codegen/AGENTS.md) (generates the backend's SeaORM entities) |
 | `docs/adr/`          | Architecture Decision Records: the reasons behind the rules below                                                                                                                                                                                                                            |
@@ -65,7 +65,7 @@ Non-negotiable. Each rule will link to its ADR once it exists.
 
 - Every user-facing text exists in German and English.
 - The browser never talks gRPC; SolidStart server functions call the backend.
-- SeaORM owns the domain schema, Drizzle owns the `auth` schema. No foreign keys between them; the domain stores the BetterAuth user ID as an opaque value.
+- SeaORM owns the backend schema (`public`), Drizzle owns the `auth` schema. No foreign keys between them; the backend stores the BetterAuth user ID as an opaque value.
 - `drizzle-kit push` runs in local dev only. Everywhere else, generate and review migrations and apply them with `moon run :migrate`.
 - The backend and the BFF follow a clean, hexagonal architecture: bounded contexts first, then domain, application, adapters and infrastructure, with dependencies pointing inwards only, every use case behind an inbound port and DTOs at every boundary. The frontend UI is exempt. See [ADR 0001](docs/adr/0001-clean-architecture.md), [ADR 0002](docs/adr/0002-bounded-contexts.md) and [`docs/architecture/`](docs/architecture/README.md).
 - Frontend server and shared code is idiomatic Effect 4: `Context.Service` + `Layer`, `Config`, `Schema`, `Data.TaggedError`.

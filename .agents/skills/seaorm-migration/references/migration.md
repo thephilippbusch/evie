@@ -111,7 +111,7 @@ enum Place {
 }
 ```
 
-## Reference another domain table
+## Reference another backend table
 
 ```rust
 .col(uuid(Booking::PlaceId))

@@ -1,6 +1,6 @@
 [package]
 name = "entity-codegen"
-description = "Generates the backend's SeaORM entities from the domain migrations."
+description = "Generates the backend's SeaORM entities from the backend migrations."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

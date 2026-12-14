@@ -1,4 +1,4 @@
-//! Generates the backend's SeaORM entities from the domain migrations.
+//! Generates the backend's SeaORM entities from the backend migrations.
 //!
 //! Usage, from the repository root: `cargo run -p entity-codegen -- <out dir>`.
 //! `sea-orm-cli generate entity` reads a live database, not the migration

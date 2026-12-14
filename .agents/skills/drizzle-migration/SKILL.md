@@ -5,7 +5,7 @@ description: Changes evie's `auth` schema through the BetterAuth config, regener
 
 # Drizzle migration
 
-Drizzle owns the `auth` schema, with BetterAuth's tables; SeaORM owns the domain schema, with the `seaorm-migration` skill. Read `apps/frontend/AGENTS.md` first.
+Drizzle owns the `auth` schema, with BetterAuth's tables; SeaORM owns the backend schema, with the `seaorm-migration` skill. Read `apps/frontend/AGENTS.md` first.
 
 | File                                                   | Role                                                             |
 | ------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -26,7 +26,7 @@ Drizzle owns the `auth` schema, with BetterAuth's tables; SeaORM owns the domain
 
 ## Rules
 
-- Tables go in the `auth` schema only. No foreign keys between `auth` and the domain schema; the domain stores the BetterAuth user ID as opaque text.
+- Tables go in the `auth` schema only. No foreign keys between `auth` and the backend schema; the backend stores the BetterAuth user ID as opaque text.
 - Never edit `authSchema.ts` or `drizzle/meta/` by hand, and never edit, rename or delete a migration merged to `main`; add a new one.
 - `drizzle-kit push` is for humans in local dev only. Agents never run it.
 - Never read or write `.env` files; pass the URLs in the environment.

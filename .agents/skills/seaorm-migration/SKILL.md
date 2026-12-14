@@ -1,11 +1,11 @@
 ---
 name: seaorm-migration
-description: Adds a SeaORM migration to evie's domain schema in apps/backend/migrations, with a working down and its tests, regenerates the backend's SeaORM entities and prepares the backend to read the table. Use when adding or changing a domain table, column, index or enum, or when asked to write, apply or roll back a database migration or generate the entities.
+description: Adds a SeaORM migration to evie's backend schema in apps/backend/migrations, with a working down and its tests, regenerates the backend's SeaORM entities and prepares the backend to read the table. Use when adding or changing a backend table, column, index or enum, or when asked to write, apply or roll back a database migration or generate the entities.
 ---
 
 # SeaORM migration
 
-The `backend-migrations` crate in `apps/backend/migrations/` owns the domain schema; the backend never migrates on start. Read `apps/backend/AGENTS.md` first.
+The `backend-migrations` crate in `apps/backend/migrations/` owns the backend schema (`public`); the backend never migrates on start. Read `apps/backend/AGENTS.md` first.
 Not for the `auth` schema: Drizzle in the frontend owns it.
 
 | Read                                               | When you                                                           |
@@ -33,7 +33,7 @@ Not for the `auth` schema: Drizzle in the frontend owns it.
 - Primary keys are `id uuid`, set by the backend.
 - Points in time are `timestamptz` (`timestamp_with_time_zone`).
 - A BetterAuth user ID is an opaque `text` column, such as `host_user_id`, with no foreign key: the `auth` tables belong to Drizzle.
-- Foreign keys between domain tables are fine; name them `fk_<table>_<column>`. Indexes are `idx_<table>_<column>`.
+- Foreign keys between backend tables are fine; name them `fk_<table>_<column>`. Indexes are `idx_<table>_<column>`.
 - One schema change per migration. On PostgreSQL, SeaORM runs each migration in a transaction, so a failing `up` leaves nothing behind.
 
 ## Rules

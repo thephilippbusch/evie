@@ -63,7 +63,7 @@ For a PR, the working tree may not match the PR. Read a changed file with `git s
 
 **Migrations**
 
-- A schema change comes with a generated migration in the same change: SeaORM for the domain, Drizzle for the `auth` schema.
+- A schema change comes with a generated migration in the same change: SeaORM for the backend schema, Drizzle for the `auth` schema.
 - The migration matches the schema change and loses no data, or says why it may.
 - `drizzle-kit push` appears only in local dev setup, never in a moon task, script, Dockerfile or workflow that runs elsewhere.
 

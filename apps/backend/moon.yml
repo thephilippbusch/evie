@@ -69,7 +69,7 @@ tasks:
       runFromWorkspaceRoot: true
 
   codegen:
-    description: 'Generate the SeaORM entities in src/entities from the domain migrations; Docker must run for the PostgreSQL container.'
+    description: 'Generate the SeaORM entities in src/entities from the backend migrations; Docker must run for the PostgreSQL container.'
     command: 'cargo run --locked -p entity-codegen -- apps/backend/src/entities'
     type: 'run'
     # Run by hand after a migration change; it rewrites src/entities.
@@ -80,7 +80,7 @@ tasks:
       runFromWorkspaceRoot: true
 
   migrate:
-    description: 'Apply the pending domain migrations in migrations/ to the database in DATABASE_URL.'
+    description: 'Apply the pending backend migrations in migrations/ to the database in DATABASE_URL.'
     command: 'cargo run --locked -p backend-migrations -- up'
     type: 'run'
     inputs: []

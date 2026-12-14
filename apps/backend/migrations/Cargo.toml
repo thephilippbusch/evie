@@ -1,6 +1,6 @@
 [package]
 name = "backend-migrations"
-description = "SeaORM migrations for evie's domain schema."
+description = "SeaORM migrations for evie's backend schema."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

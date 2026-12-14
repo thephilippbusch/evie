@@ -14,7 +14,7 @@ The entities are protected from hand edits. A change to an entity is a change to
 
 ## First table the backend uses
 
-Once, the first time the backend touches a domain table:
+Once, the first time the backend reads or writes a table:
 
 1. Turn on the column types the backend needs, e.g. in `apps/backend/`: `cargo add sea-orm --features with-uuid,with-chrono` and `cargo add uuid --features v4`. Without them, the generated entity of a `uuid` or `timestamptz` column doesn't compile.
 2. Add the migrations as a dev dependency, so integration tests can migrate their database: in `apps/backend/`, `cargo add --dev --path migrations`. The backend itself never migrates.
@@ -28,4 +28,4 @@ Once, the first time the backend touches a domain table:
 - The repository holds the `DatabaseConnection`, implements the context's repository port and maps between the entity's `Model` and the domain entity. The `Model` never leaves the adapter.
 - Keep custom logic in the domain and the repository, never in `ActiveModelBehavior`: regeneration overwrites the entity files.
 - The repository turns `sea_orm::DbErr` into the port's error, such as `Unavailable`, and logs it there. Domain and use case errors never wrap `DbErr`. The `clean-architecture` skill shows the repository.
-- Integration tests that read or write domain tables apply `Migrator::up` to their container before the test. The first such test adds `start_migrated_postgres()` next to `start_postgres` in `apps/backend/tests/common/mod.rs`: it starts PostgreSQL, applies every migration and returns the container and URL; every later test reuses it.
+- Integration tests that read or write backend tables apply `Migrator::up` to their container before the test. The first such test adds `start_migrated_postgres()` next to `start_postgres` in `apps/backend/tests/common/mod.rs`: it starts PostgreSQL, applies every migration and returns the container and URL; every later test reuses it.

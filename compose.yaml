@@ -45,8 +45,8 @@ services:
       - '127.0.0.1:8025:8025'
       - '127.0.0.1:1025:1025'
 
-  # One-shot: applies the pending domain migrations as evie_backend, the owner
-  # of the domain schema, and exits. The backend never migrates on start.
+  # One-shot: applies the pending backend migrations as evie_backend, the owner
+  # of the backend schema, and exits. The backend never migrates on start.
   backend-migrate:
     profiles: ['backend', 'frontend']
     build:
@@ -94,7 +94,7 @@ services:
       AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
     ports:
       - '127.0.0.1:3000:3000'
-    # The backend starts only after the domain migrations, so the frontend
+    # The backend starts only after the backend migrations, so the frontend
     # starts after both schemas are migrated.
     depends_on:
       frontend-migrate:
