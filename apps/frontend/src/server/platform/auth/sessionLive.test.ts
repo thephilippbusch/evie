@@ -7,6 +7,7 @@ import { ConfigProvider, Effect, Layer, Logger, ManagedRuntime, Option } from "e
 import postgres from "postgres";
 import { Session } from "~/server/kernel/session";
 import { authDatabaseLive } from "./authDatabase";
+import { authHandler } from "./authHandler";
 import { Auth, authLive } from "./authLive";
 import { sessionLive } from "./sessionLive";
 
@@ -104,6 +105,27 @@ describe("sessionLive", () => {
 
     expect(sessionCookie).toContain("HttpOnly");
     expect(sessionCookie).toContain("SameSite=Lax");
+  });
+
+  test("signs up through authHandler with an HTTP-only cookie that then reads as signed in", async () => {
+    const request = new Request(`${BASE_URL}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: BASE_URL },
+      body: JSON.stringify({
+        name: "Ada Lovelace",
+        email: "handler@evie.test",
+        password: "correct horse battery",
+      }),
+    });
+
+    const response = await run(authHandler(request));
+    const [sessionCookie] = response.headers.getSetCookie();
+    const user = await currentUser(headersWithCookiesOf(response));
+
+    expect(response.status).toBe(200);
+    expect(sessionCookie).toStartWith("better-auth.session_token=");
+    expect(sessionCookie).toContain("HttpOnly");
+    expect(Option.getOrThrow(user).email).toBe("handler@evie.test");
   });
 
   test("returns the user again for a later request with the same cookie", async () => {

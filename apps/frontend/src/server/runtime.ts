@@ -1,6 +1,7 @@
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Layer, ManagedRuntime } from "effect";
 import { authDatabaseLive } from "~/server/platform/auth/authDatabase";
-import { Auth, authLive } from "~/server/platform/auth/authLive";
+import { authHandler } from "~/server/platform/auth/authHandler";
+import { authLive } from "~/server/platform/auth/authLive";
 import { sessionLive } from "~/server/platform/auth/sessionLive";
 import { backendTransportLive } from "~/server/platform/backendTransport";
 import { pingBackendGrpc } from "~/server/system/adapters/backend/pingBackendGrpc";
@@ -21,8 +22,8 @@ const appLayer = Layer.mergeAll(getPingLive, sessionLive).pipe(
 export const appRuntime = ManagedRuntime.make(appLayer);
 
 /**
- * Answers a request to BetterAuth's endpoints under `/api/auth/*`, such as sign-up, sign-in and
- * sign-out. Routes may import the runtime but not `platform/`, so the handler is exposed here.
+ * Runs `authHandler` for the `/api/auth/*` route. Routes may import the runtime but not
+ * `platform/`, so the route reaches the handler through here.
  */
 export const handleAuthRequest = (request: Request): Promise<Response> =>
-  appRuntime.runPromise(Auth.use((auth) => Effect.promise(() => auth.handler(request))));
+  appRuntime.runPromise(authHandler(request));
