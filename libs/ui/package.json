@@ -10,7 +10,8 @@
     "./button": "./src/button/Button.tsx",
     "./card": "./src/card/Card.tsx",
     "./cn": "./src/utils/cn.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./textField": "./src/textField/TextField.tsx"
   },
   "dependencies": {
     "@kobalte/core": "^0.13.14",
