@@ -124,6 +124,7 @@ apps/frontend/src/server/
 
 - `domain/` exists only when the context has orchestration rules. A use case that only composes backend calls needs no domain.
 - The frontend UI is exempt from the layers, and reaches the BFF only through driving adapters. Pages call the server functions in `adapters/functions/`. API routes under `src/routes/api/v1/` run an `adapters/http/` effect with `appRuntime`. Components import only types, with `import type`: results from `application/`, kernel types, or a server function's response from `adapters/functions/`.
+- Sign-up, sign-in and sessions stay infrastructure: BetterAuth in `platform/auth/`, behind `/api/auth/*`. Use cases reach the session through `Session` in `kernel/session.ts`, a driven port that every context may use; `platform/auth/sessionLive.ts` implements it on BetterAuth. The `accounts` context's `GetCurrentUserUseCase` is the example.
 - The ping scaffold is the smallest example of this layout: the `system` context in `src/server/system/`.
 
 ## Data flow
