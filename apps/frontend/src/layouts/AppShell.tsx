@@ -1,13 +1,18 @@
 import { Button } from "@evie/ui/button";
 import { A, type RouteSectionProps } from "@solidjs/router";
-import { Suspense } from "solid-js";
+import { createSignal, Suspense } from "solid-js";
 import { AccountNav } from "~/components/shell/AccountNav";
 import { LanguageSwitcher } from "~/components/shell/LanguageSwitcher";
+import type { AuthErrorKey } from "~/stores/authErrorKey";
 import { createSession } from "~/stores/session";
 
 /** The layout around every page: a sticky header and a centred, mobile-first main column. */
 export const AppShell = (props: RouteSectionProps) => {
   const session = createSession();
+  const [signOutError, setSignOutError] = createSignal<AuthErrorKey>();
+  const signOut = async () => {
+    setSignOutError(await session.signOut());
+  };
   return (
     <div class="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <header class="sticky top-0 z-10 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
@@ -21,7 +26,8 @@ export const AppShell = (props: RouteSectionProps) => {
             <Suspense>
               <AccountNav
                 currentUser={session.currentUser()}
-                onSignOut={() => void session.signOut()}
+                onSignOut={() => void signOut()}
+                signOutError={signOutError()}
               />
             </Suspense>
             <LanguageSwitcher />
