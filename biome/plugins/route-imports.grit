@@ -1,7 +1,6 @@
 // Routes reach the BFF only through its driving adapters: pages call server
-// functions, and API routes run an adapters/http/ effect with runtime.ts. The
-// legacy folders api/, backend/, functions/ and services/ stay allowed until
-// #137 moves them. See docs/architecture/README.md.
+// functions, and API routes run an adapters/http/ effect with runtime.ts. See
+// docs/architecture/README.md.
 
 pattern import_source($source) {
   or {
@@ -25,7 +24,7 @@ or {
   },
   import_source($source) where {
     $source <: r"['\"]~/server/.*['\"]",
-    not $source <: r"['\"]~/server/(?:[^/]+/adapters/(?:functions|http)/.*|[^/]+/application/.*|kernel/.*|runtime|api/.*|backend/.*|functions/.*|services/.*)['\"]",
+    not $source <: r"['\"]~/server/(?:[^/]+/adapters/(?:functions|http)/.*|[^/]+/application/.*|kernel/.*|runtime)['\"]",
     register_diagnostic(
       span = $source,
       message = "Routes import from `src/server/` only `adapters/functions/`, `adapters/http/`, `runtime.ts`, and types from `application/` and the kernel."

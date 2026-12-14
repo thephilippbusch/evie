@@ -2,7 +2,7 @@ import type { Transport } from "@connectrpc/connect";
 import { createGrpcTransport } from "@connectrpc/connect-node";
 import { Config, Context, Effect, Layer } from "effect";
 
-/** The gRPC connection to the backend, shared by every client service. */
+/** The gRPC connection to the backend, shared by every backend adapter. */
 export class BackendTransport extends Context.Service<BackendTransport, Transport>()(
   "BackendTransport",
 ) {}

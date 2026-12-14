@@ -2,12 +2,13 @@
 
 evie's bounded contexts in the backend: what each one owns, its draft language, and how they relate. Each context becomes a crate in `apps/backend/crates/` with the first feature that needs it. Draw and change boundaries with [domain-boundaries.md](domain-boundaries.md); [ADR 0002](../adr/0002-bounded-contexts.md) records why evie splits into contexts.
 
-Status: draft. The contexts follow the milestones up to v2; none exists in code yet.
+Status: draft. The contexts follow the milestones up to v2. Only `system` exists in code yet.
 
 ## Contexts
 
 | Context          | Owns                                                                                    | Milestone |
 | ---------------- | --------------------------------------------------------------------------------------- | --------- |
+| `system`         | what the backend tells about itself, such as its version; no data                       | v0.3      |
 | `accounts`       | the profile of a user: name, avatar, locale, contact email, host location               | v0.3      |
 | `households`     | households, membership, invitations to a household, managed profiles and their claiming | v0.5      |
 | `contacts`       | contact requests, the contact list, blocking, requests to unregistered emails           | v0.5      |
@@ -23,10 +24,11 @@ Sign-up, sign-in and sessions are not a context. BetterAuth handles them in the 
 
 ## Language
 
-Each context keeps its language in its own `CONTEXT.md`, next to its code (see the [template](../templates/context.md)). None exists yet, so this table holds the draft words of each context, with the meaning they have there. Creating a context moves its words into its `CONTEXT.md`, and its row here becomes a link to that file. A word that means something else in another context is listed in both.
+Each context keeps its language in its own `CONTEXT.md`, next to its code (see the [template](../templates/context.md)). Until a context exists in code, this table holds its draft words, with the meaning they have there. Creating a context moves its words into its `CONTEXT.md`, and its row here becomes a link to that file. A word that means something else in another context is listed in both.
 
 | Context          | Words                                                                                                                                                                                                                            |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `system`         | [CONTEXT.md](../../apps/backend/crates/system/CONTEXT.md)                                                                                                                                                                        |
 | `accounts`       | **user** (a person with an account), **profile**, **locale**, **host location** (where a user can host people)                                                                                                                   |
 | `households`     | **household**, **member**, **household invitation**, **managed profile** (a person without an account, managed by a member), **claim** (a new account takes over a managed profile)                                              |
 | `contacts`       | **contact**, **contact request**, **block**, **visibility**                                                                                                                                                                      |
@@ -62,4 +64,8 @@ Copies instead of references: `accommodations` copies a host location from `acco
 
 ## BFF contexts
 
-The BFF cuts its contexts by what its clients need, not by the backend's contexts. A BFF context may call several backend contexts, such as an event page that combines `events`, `attendance` and `accommodations`. Its domain layer holds the orchestration entities of that view, never copies of backend entities. List BFF contexts here when the first ones exist.
+The BFF cuts its contexts by what its clients need, not by the backend's contexts. A BFF context may call several backend contexts, such as an event page that combines `events`, `attendance` and `accommodations`. Its domain layer holds the orchestration entities of that view, never copies of backend entities.
+
+| BFF context | Calls backend contexts | For                                                                                   | Language                                                       |
+| ----------- | ---------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `system`    | `system`               | the ping page and `GET /api/v1/ping`: the backend's version, or that it's unreachable | [CONTEXT.md](../../apps/frontend/src/server/system/CONTEXT.md) |

@@ -1,0 +1,11 @@
+[package]
+name = "backend-system"
+description = "The backend's system context: what the backend tells about itself, such as its version."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

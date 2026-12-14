@@ -1,5 +1,4 @@
-mod ping;
-
+use backend_system::application::Ping;
 use evie_proto::evie::ping::v1::ping_service_server::PingServiceServer;
 use sea_orm::DatabaseConnection;
 use thiserror::Error;
@@ -8,7 +7,10 @@ use tokio_util::sync::CancellationToken;
 use tonic::transport::{Server, server::TcpIncoming};
 use tonic_health::ServingStatus;
 
-use crate::health::{self, HealthSettings};
+use crate::{
+    health::{self, HealthSettings},
+    system::PingApi,
+};
 
 #[derive(Debug, Error)]
 pub enum ServeError {
@@ -28,6 +30,9 @@ pub async fn serve(
     health: HealthSettings,
     shutdown: CancellationToken,
 ) -> Result<(), ServeError> {
+    // The app crate's version: a ping reports the backend's release.
+    let ping = PingApi::new(Ping::new(env!("CARGO_PKG_VERSION")));
+
     let (reporter, health_service) = tonic_health::server::health_reporter();
     // The reporter starts as serving; nothing is known about the database yet.
     reporter
@@ -42,7 +47,7 @@ pub async fn serve(
 
     let served = Server::builder()
         .add_service(health_service)
-        .add_service(PingServiceServer::new(ping::PingApi))
+        .add_service(PingServiceServer::new(ping))
         .serve_with_incoming_shutdown(
             TcpIncoming::from(listener),
             shutdown.clone().cancelled_owned(),

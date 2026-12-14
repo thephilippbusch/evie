@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 anyhow = "1"
+backend-core = { path = "crates/core" }
+backend-system = { path = "crates/system" }
 evie-proto = { path = "../../libs/proto" }
 sea-orm = { version = "2.0.4", default-features = false, features = ["runtime-tokio-rustls", "sqlx-postgres", "macros"] }
 thiserror = "2"

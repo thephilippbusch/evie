@@ -14,7 +14,8 @@ The layers of `docs/architecture/README.md`, applied to `apps/backend`. Follow t
 - Add each new crate to `members` in the root `Cargo.toml`, and to the backend's `Cargo.toml` as `backend-<context> = { path = "crates/<context>" }`. Give a context crate its `CONTEXT.md` from `docs/templates/context.md`.
 - A context crate never depends on another context crate, or on infrastructure crates: `tonic*`, `prost*`, `sea-orm*`, `sea-query*`, `sqlx*`, `evie-proto`, `tokio*`, `tower*`, `hyper*`, `axum*`, `reqwest*`, `testcontainers*`. They may appear under `[dev-dependencies]`. `moon run backend:check-architecture` checks it: cargo-deny with `apps/backend/crates/deny.toml`, which also catches a crate that comes in through another one, and a jq check against other workspace crates. A new family of infrastructure crates goes in that file's `deny` list.
 - tokio counts as infrastructure: the runtime, timers and locks held across `.await` belong to adapters. A use case needs only `std::future`; it gets time from a clock port and does I/O through its driven ports. A short critical section uses `std::sync::Mutex`.
-- The backend's moon tasks run cargo in `apps/backend/` for the `backend` package only. Extending them to `crates/` comes with the first crate (#137, _planned_).
+- The backend's moon tasks run cargo in `apps/backend/` for every `backend*` package, so they cover a new crate. `cargo fmt` takes no glob: add the new package to the `check` and `format` commands in `apps/backend/moon.yml`, and its `Cargo.lock` entry to `extra-files` in `release-please-config.json`.
+- The `system` context, `apps/backend/crates/system/`, is the smallest working example: one use case behind an inbound port, and its gRPC adapter in `apps/backend/src/system/`.
 
 ```toml
 # apps/backend/crates/events/Cargo.toml
