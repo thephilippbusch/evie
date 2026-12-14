@@ -98,6 +98,11 @@ services:
     environment:
       BACKEND_URL: http://backend:50051
       AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
+      # Local development only, like the credentials above: never reuse it.
+      BETTER_AUTH_SECRET: local-dev-only-secret-never-use-in-production
+      # Open the app at this origin: BetterAuth rejects sign-in from any other,
+      # such as http://localhost:3000.
+      BETTER_AUTH_URL: http://127.0.0.1:3000
     ports:
       - '127.0.0.1:3000:3000'
     # The backend starts only after the backend migrations, so the frontend
