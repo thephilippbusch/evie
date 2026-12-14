@@ -8,7 +8,7 @@ publish.workspace = true
 [dependencies]
 anyhow = "1"
 clap = { version = "4", default-features = false, features = ["std"] }
-domain-migrations = { path = "../../libs/domain-migrations" }
+backend-migrations = { path = "../../apps/backend/migrations" }
 sea-orm = { version = "2.0.4", default-features = false, features = ["runtime-tokio-rustls", "sqlx-postgres"] }
 # Pinned to the sea-orm version, so the entities match the runtime that reads them.
 sea-orm-cli = { version = "=2.0.4", default-features = false, features = ["codegen", "sqlx-postgres", "runtime-tokio-rustls"] }

@@ -54,9 +54,9 @@ RUN moon docker setup
 COPY --from=backend-skeleton /app/.moon/docker/sources .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/target \
-    cargo build --release --locked -p backend -p domain-migrations \
+    cargo build --release --locked -p backend -p backend-migrations \
     && mkdir -p /out \
-    && cp target/release/backend target/release/domain-migrations /out/
+    && cp target/release/backend target/release/backend-migrations /out/
 
 #### RUNTIME: one base for every app image, on the same Debian release as the
 #### build image, as a non-root user.
@@ -72,11 +72,11 @@ USER evie
 # `moon run :migrate` does. The backend never migrates on start, so this runs
 # before it. auth-migrations reads drizzle/ from the working directory.
 FROM runtime AS migrate
-COPY --from=backend-build /out/domain-migrations /usr/local/bin/domain-migrations
+COPY --from=backend-build /out/backend-migrations /usr/local/bin/backend-migrations
 COPY --from=frontend-build /out/auth-migrations /usr/local/bin/auth-migrations
 WORKDIR /app
 COPY --from=frontend-build /app/apps/frontend/drizzle drizzle
-ENTRYPOINT ["/bin/sh", "-c", "auth-migrations && domain-migrations up"]
+ENTRYPOINT ["/bin/sh", "-c", "auth-migrations && backend-migrations up"]
 
 FROM runtime AS backend
 COPY --from=backend-build /out/backend /usr/local/bin/backend

@@ -426,6 +426,15 @@ name = "backend-core"
 version = "0.2.0"
 
 [[package]]
+name = "backend-migrations"
+version = "0.2.0"
+dependencies = [
+ "sea-orm-migration",
+ "testcontainers-modules",
+ "tokio",
+]
+
+[[package]]
 name = "backend-system"
 version = "0.2.0"
 dependencies = [
@@ -941,15 +950,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "domain-migrations"
-version = "0.2.0"
-dependencies = [
- "sea-orm-migration",
- "testcontainers-modules",
- "tokio",
-]
-
-[[package]]
 name = "dotenvy"
 version = "0.15.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -975,8 +975,8 @@ name = "entity-codegen"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "backend-migrations",
  "clap",
- "domain-migrations",
  "sea-orm",
  "sea-orm-cli",
  "testcontainers-modules",

@@ -6,8 +6,17 @@ project:
   title: 'entity-codegen'
   description: "Generates the backend's SeaORM entities in apps/backend/src/entities from the domain migrations; run by the backend codegen tasks."
 
-# Projects this one uses, so affected checks reach their dependents.
-dependsOn: ['domain-migrations']
+# Projects this one uses, so affected checks reach their dependents. The
+# migrations it applies live in apps/backend/migrations; the backend lists this
+# tool in its `dependsOn`, so this one can't depend on the backend.
+dependsOn: []
+
+# Added to the `sources` group of .moon/tasks/rust.yml, so a change to the
+# migrations reruns build, lint, check and test.
+fileGroups:
+  sources:
+    - '/apps/backend/migrations/src/**/*'
+    - '/apps/backend/migrations/Cargo.toml'
 
 # build, lint, check, test and format come from .moon/tasks/rust.yml.
 tasks: {}
