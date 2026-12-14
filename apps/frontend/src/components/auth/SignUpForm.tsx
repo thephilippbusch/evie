@@ -7,10 +7,11 @@ import {
   TextFieldLabel,
 } from "@evie/ui/textField";
 import { A } from "@solidjs/router";
-import { createSignal, Show } from "solid-js";
 import { useI18n } from "~/i18n/I18nProvider";
+import { createPendingSubmit } from "~/primitives/createPendingSubmit";
 import type { AuthErrorKey } from "~/stores/authErrorKey";
 import type { SignUpInput } from "~/stores/session";
+import { AuthError } from "./AuthError";
 import { readField } from "./readField";
 
 type SignUpFormProps = {
@@ -22,22 +23,14 @@ type SignUpFormProps = {
 /** Name, email and password for a new account; disabled while the sign-up runs. */
 export const SignUpForm = (props: SignUpFormProps) => {
   const { t } = useI18n();
-  const [pending, setPending] = createSignal(false);
-
-  const submit = async (event: SubmitEvent & { currentTarget: HTMLFormElement }) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setPending(true);
-    try {
-      await props.onSubmit({
-        name: readField(form, "name").trim(),
-        email: readField(form, "email"),
-        password: readField(form, "password"),
-      });
-    } finally {
-      setPending(false);
-    }
-  };
+  const { pending, submit } = createPendingSubmit(
+    (form): SignUpInput => ({
+      name: readField(form, "name").trim(),
+      email: readField(form, "email"),
+      password: readField(form, "password"),
+    }),
+    (input) => props.onSubmit(input),
+  );
 
   return (
     <Card>
@@ -59,13 +52,7 @@ export const SignUpForm = (props: SignUpFormProps) => {
             <TextFieldInput type="password" autocomplete="new-password" />
             <TextFieldDescription>{t("auth.signUp.passwordHint")}</TextFieldDescription>
           </TextField>
-          <Show when={props.error}>
-            {(error) => (
-              <p role="alert" class="font-medium text-destructive text-sm">
-                {t(`auth.errors.${error()}`)}
-              </p>
-            )}
-          </Show>
+          <AuthError error={props.error} />
         </CardContent>
         <CardFooter class="flex-col items-stretch gap-3">
           <Button type="submit" variant="brand" disabled={pending()}>
