@@ -33,7 +33,7 @@ beforeAll(async () => {
       { source: INIT_ROLES, target: "/docker-entrypoint-initdb.d/init-roles.sh", mode: 0o755 },
     ])
     .start();
-  await migrateAuth(urlAs("evie_bff"), MIGRATIONS);
+  await migrateAuth(urlAs("evie_auth"), MIGRATIONS);
 }, 120_000);
 
 afterAll(async () => {
@@ -41,9 +41,9 @@ afterAll(async () => {
 });
 
 describe("migrateAuth", () => {
-  test("creates the BetterAuth tables in the auth schema, owned by evie_bff", async () => {
+  test("creates the BetterAuth tables in the auth schema, owned by evie_auth", async () => {
     const tables = await queryAs(
-      "evie_bff",
+      "evie_auth",
       (sql) =>
         sql<{ tablename: string; tableowner: string }[]>`
         select tablename, tableowner from pg_tables where schemaname = 'auth' order by tablename`,
@@ -56,14 +56,14 @@ describe("migrateAuth", () => {
       "user",
       "verification",
     ]);
-    expect(new Set(tables.map((t) => t.tableowner))).toEqual(new Set(["evie_bff"]));
+    expect(new Set(tables.map((t) => t.tableowner))).toEqual(new Set(["evie_auth"]));
   });
 
   test("applies nothing on a second run", async () => {
-    await migrateAuth(urlAs("evie_bff"), MIGRATIONS);
+    await migrateAuth(urlAs("evie_auth"), MIGRATIONS);
 
     const applied = await queryAs(
-      "evie_bff",
+      "evie_auth",
       (sql) => sql`select id from auth.__drizzle_migrations`,
     );
     expect(applied).toHaveLength(1);
@@ -78,10 +78,11 @@ describe("migrateAuth", () => {
     expect((error as Error).message).toContain("permission denied for schema auth");
   });
 
-  test("denies evie_bff tables in the public schema", async () => {
-    const error = await queryAs("evie_bff", (sql) => sql`create table public.probe (id int)`).catch(
-      (e: Error) => e,
-    );
+  test("denies evie_auth tables in the public schema", async () => {
+    const error = await queryAs(
+      "evie_auth",
+      (sql) => sql`create table public.probe (id int)`,
+    ).catch((e: Error) => e);
 
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toContain("permission denied for schema public");

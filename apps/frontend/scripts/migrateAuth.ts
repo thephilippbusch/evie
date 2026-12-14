@@ -5,7 +5,7 @@ import postgres from "postgres";
 /**
  * Applies the pending migrations in `migrationsFolder` to the `auth` schema and
  * records them in `auth.__drizzle_migrations`, as `drizzle.config.ts` sets.
- * Connect as the BFF role, which owns `auth`.
+ * Connect as `evie_auth`, the role that owns `auth`.
  */
 export const migrateAuth = async (url: string, migrationsFolder = "drizzle"): Promise<void> => {
   const client = postgres(url, { max: 1, onnotice: () => {} });

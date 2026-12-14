@@ -21,7 +21,7 @@ services:
     image: postgres:19-alpine
     environment:
       # The bootstrap superuser. Only the init script uses it; the services
-      # connect as evie_backend and evie_bff.
+      # connect as evie_backend and evie_auth.
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: evie
@@ -45,7 +45,7 @@ services:
       - '127.0.0.1:8025:8025'
       - '127.0.0.1:1025:1025'
 
-  # One-shot: applies the pending auth migrations as evie_bff, then the domain
+  # One-shot: applies the pending auth migrations as evie_auth, then the domain
   # migrations as evie_backend, and exits. The backend never migrates on start.
   migrate:
     profiles: ['backend', 'frontend']
@@ -53,7 +53,7 @@ services:
       context: .
       target: migrate
     environment:
-      AUTH_DATABASE_URL: postgres://evie_bff:evie_bff@postgres:5432/evie
+      AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
       DATABASE_URL: postgres://evie_backend:evie_backend@postgres:5432/evie
     depends_on:
       postgres:
@@ -79,7 +79,7 @@ services:
       target: frontend
     environment:
       BACKEND_URL: http://backend:50051
-      AUTH_DATABASE_URL: postgres://evie_bff:evie_bff@postgres:5432/evie
+      AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

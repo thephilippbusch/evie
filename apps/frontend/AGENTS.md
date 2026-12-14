@@ -38,10 +38,10 @@ Biome and TypeScript are dev dependencies of the root `package.json`, and `biome
 
 The server reads these with Effect's `Config`. A missing one fails the first server function that needs it with a `ConfigError`.
 
-| Variable            | Default  | Meaning                                                                                                                                                                                                   |
-| ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BACKEND_URL`       | required | The backend's internal gRPC address, e.g. `http://backend:50051` in compose, `http://127.0.0.1:50051` local                                                                                               |
-| `AUTH_DATABASE_URL` | required | PostgreSQL URL as `evie_bff`, the owner of the `auth` schema, e.g. `postgres://evie_bff:evie_bff@127.0.0.1:5432/evie` local. Read by `migrate` and drizzle-kit; by the server with BetterAuth (_planned_) |
+| Variable            | Default  | Meaning                                                                                                                                                                                                      |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BACKEND_URL`       | required | The backend's internal gRPC address, e.g. `http://backend:50051` in compose, `http://127.0.0.1:50051` local                                                                                                  |
+| `AUTH_DATABASE_URL` | required | PostgreSQL URL as `evie_auth`, the owner of the `auth` schema, e.g. `postgres://evie_auth:evie_auth@127.0.0.1:5432/evie` local. Read by `migrate` and drizzle-kit; by the server with BetterAuth (_planned_) |
 
 ## Commands
 
