@@ -21,7 +21,8 @@ export const migrateAuth = async (url: string, migrationsFolder = "drizzle"): Pr
 };
 
 // Run by `moon run frontend:migrate` from apps/frontend, and as the
-// `auth-migrations` binary in the `migrate` image, next to its drizzle/ folder.
+// `auth-migrations` binary in the `frontend-migrate` image, next to its drizzle/
+// folder.
 if (import.meta.main) {
   const url = process.env.AUTH_DATABASE_URL;
   if (!url) {

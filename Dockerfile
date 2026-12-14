@@ -1,9 +1,11 @@
 # syntax=docker/dockerfile:1
-# Every app image, one target each, built from a moon scaffold of that app.
-# Run from the repository root:
+# Every image, one target each, built from a moon scaffold of its app. Each app
+# has its own image and a one-shot `<app>-migrate` image for the schema it
+# owns. Run from the repository root:
 #   docker build --target frontend .
+#   docker build --target frontend-migrate .   # the auth migrations
 #   docker build --target backend .
-#   docker build --target migrate .   # the one-shot auth and domain migrations
+#   docker build --target backend-migrate .    # the domain migrations
 
 #### BASE: proto and moon, for scaffolding and building. The Rust image has
 #### rustup and every tool proto needs. moon comes at the version in
@@ -40,7 +42,8 @@ COPY --from=frontend-skeleton /app/.moon/docker/configs .
 RUN moon docker setup \
     && ln -s "$(proto bin bun)" /usr/local/bin/node
 COPY --from=frontend-skeleton /app/.moon/docker/sources .
-# The auth migrator compiles to one binary with bun inside, for the migrate image.
+# The auth migrator compiles to one binary with bun inside, for the
+# frontend-migrate image.
 RUN moon run frontend:build \
     && mkdir -p /out \
     && cp "$(proto bin bun)" /out/bun \
@@ -67,22 +70,28 @@ RUN apt-get update \
     && useradd --system --uid 10001 --no-create-home evie
 USER evie
 
-# One-shot: applies the pending auth migrations to the database in
-# AUTH_DATABASE_URL, then the domain migrations to the one in DATABASE_URL, as
-# `moon run :migrate` does. The backend never migrates on start, so this runs
-# before it. auth-migrations reads drizzle/ from the working directory.
-FROM runtime AS migrate
+# One-shot: applies the pending domain migrations to the database in
+# DATABASE_URL, as `moon run backend:migrate` does. The backend never migrates
+# on start, so this runs before it.
+FROM runtime AS backend-migrate
 COPY --from=backend-build /out/backend-migrations /usr/local/bin/backend-migrations
-COPY --from=frontend-build /out/auth-migrations /usr/local/bin/auth-migrations
-WORKDIR /app
-COPY --from=frontend-build /app/apps/frontend/drizzle drizzle
-ENTRYPOINT ["/bin/sh", "-c", "auth-migrations && backend-migrations up"]
+ENTRYPOINT ["backend-migrations"]
+CMD ["up"]
 
 FROM runtime AS backend
 COPY --from=backend-build /out/backend /usr/local/bin/backend
 ENV GRPC_ADDR=0.0.0.0:50051
 EXPOSE 50051
 ENTRYPOINT ["backend"]
+
+# One-shot: applies the pending auth migrations to the database in
+# AUTH_DATABASE_URL, as `moon run frontend:migrate` does. auth-migrations reads
+# drizzle/ from the working directory.
+FROM runtime AS frontend-migrate
+COPY --from=frontend-build /out/auth-migrations /usr/local/bin/auth-migrations
+WORKDIR /app
+COPY --from=frontend-build /app/apps/frontend/drizzle drizzle
+ENTRYPOINT ["auth-migrations"]
 
 # The build bundles the server and its dependencies into .output, so the
 # image needs only bun and that folder.

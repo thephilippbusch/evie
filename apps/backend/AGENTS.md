@@ -27,7 +27,7 @@ The backend starts without a database and never migrates: it must run and report
 | `crates/system/`              | `backend-system`, the `system` context: the ping use case behind its inbound port                                                                |
 | `crates/<context>/`           | `backend-<context>`, one bounded context: its `CONTEXT.md`, and its `domain` and `application` layers, free of infrastructure crates, like tonic |
 | `migrations/src/lib.rs`       | `Migrator`, which lists every migration of the domain schema, oldest first                                                                       |
-| `migrations/src/main.rs`      | The SeaORM migration CLI, run by the `migrate` task                                                                                              |
+| `migrations/src/main.rs`      | The SeaORM migration CLI, run by the `migrate` task and the `backend-migrate` image                                                              |
 | `migrations/tests/migrate.rs` | Applies and reverts every migration on a fresh PostgreSQL container                                                                              |
 | `tests/health.rs`             | Health checks with a reachable and an unreachable database                                                                                       |
 | `tests/ping.rs`               | The ping RPC returns the backend's version                                                                                                       |
@@ -61,8 +61,8 @@ The tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared
 | `moon run backend:test`               | Run the unit and integration tests; Docker must run for the PostgreSQL container                           |
 | `moon run backend:migrate`            | Apply the pending domain migrations to the database in `DATABASE_URL`                                      |
 | `moon run backend:format`             | Format the backend crates with rustfmt                                                                     |
-| `moon run backend:docker/build`       | Build the `backend` and `migrate` Docker images                                                            |
-| `moon run backend:docker/up`          | Start PostgreSQL, Mailpit, the migrations and the backend in Docker                                        |
+| `moon run backend:docker/build`       | Build the `backend` and `backend-migrate` Docker images                                                    |
+| `moon run backend:docker/up`          | Start PostgreSQL, Mailpit, the domain migrations and the backend in Docker                                 |
 
 ## Local rules
 
@@ -73,7 +73,7 @@ The tasks come from [`.moon/tasks/rust.yml`](../../.moon/tasks/rust.yml), shared
 - For other migration CLI commands, run `cargo run -p backend-migrations -- <command>` in `apps/backend/`, e.g. `status` or `down`.
 - The migration CLI reads a `.env` file in its working folder, `apps/backend/`, if one exists. Never read or write it; pass `DATABASE_URL` in the environment.
 - Run the backend locally with `cargo run` in `apps/backend/`, with `DATABASE_URL` set. Apply the migrations first with `moon run backend:migrate`.
-- Or run it in Docker with `moon run backend:docker/up`, or the whole stack with `docker compose --profile '*' up` at the repository root. The `migrate` service applies the migrations, then the backend starts on the stack's network only, with no host port.
-- The root `Dockerfile` builds the images: the `backend` target for the backend and `migrate` for the one-shot migrations, both in the `backend` profile of `compose.yaml` and the `backend` group of `docker-bake.hcl`: `docker buildx bake backend` builds both. They are built from a moon scaffold: keep `dependsOn` in `moon.yml` complete, since `moon docker scaffold` copies only the sources of the backend and its `dependsOn`.
+- Or run it in Docker with `moon run backend:docker/up`, or the whole stack with `docker compose --profile '*' up` at the repository root. The `backend-migrate` service applies the domain migrations, then the backend starts on the stack's network only, with no host port.
+- The root `Dockerfile` builds the images: the `backend` target for the backend and `backend-migrate` for the one-shot domain migrations, both in the `backend` profile of `compose.yaml` and the `backend` group of `docker-bake.hcl`: `docker buildx bake backend` builds both. They are built from a moon scaffold: keep `dependsOn` in `moon.yml` complete, since `moon docker scaffold` copies only the sources of the backend and its `dependsOn`.
 - Integration tests start PostgreSQL with `testcontainers`. Use the same image tag in `tests/common/mod.rs`, `migrations/tests/migrate.rs` and `tools/entity-codegen/src/main.rs`.
 - Add crates with `cargo add <crate>` inside `apps/backend/`. Commit `Cargo.lock`, since every task runs with `--locked`.

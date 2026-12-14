@@ -59,12 +59,12 @@ The server reads these with Effect's `Config`. A missing one fails the first ser
 | `moon run frontend:generate-migration -- --name <name>` | Generate an auth migration in `drizzle/` from the changes to `authSchema.ts`              |
 | `moon run frontend:migrate`                             | Apply the pending auth migrations to the database in `AUTH_DATABASE_URL`                  |
 | `moon run frontend:format`                              | Format the code and organize imports with Biome                                           |
-| `moon run frontend:docker/build`                        | Build the `frontend` image and the backend images it needs                                |
+| `moon run frontend:docker/build`                        | Build the `frontend` and `frontend-migrate` images, and the backend images it needs       |
 | `moon run frontend:docker/up`                           | Start the whole stack in Docker                                                           |
 
 For a dev server, run `BACKEND_URL=http://127.0.0.1:50051 bun run dev` in `apps/frontend/`, next to `cargo run` in `apps/backend/`.
 Check an API route with `curl -i`, such as `curl -i http://127.0.0.1:3000/api/v1/ping`.
-To run the app with the rest of the stack, run `moon run frontend:docker/up` and open `http://127.0.0.1:3000`. Build the images with `moon run frontend:docker/build`. The root `Dockerfile` builds it from a moon scaffold and runs `.output` with bun on port 3000.
+To run the app with the rest of the stack, run `moon run frontend:docker/up` and open `http://127.0.0.1:3000`. Build the images with `moon run frontend:docker/build`. The root `Dockerfile` builds it from a moon scaffold and runs `.output` with bun on port 3000. Its `frontend-migrate` target applies the auth migrations as a one-shot `frontend-migrate` service in the `frontend` profile of `compose.yaml`; the frontend starts after it and the backend. `docker buildx bake frontend` builds both images of the `frontend` group in `docker-bake.hcl`.
 
 ## Local rules
 
