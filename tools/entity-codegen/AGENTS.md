@@ -5,6 +5,7 @@
 A development tool that generates the backend's SeaORM entities in [`apps/backend/src/entities/`](../../apps/backend/AGENTS.md) from the domain migrations in `apps/backend/migrations/`. It never runs in production.
 `sea-orm-cli generate entity` reads a live database, not the migration files. So the tool starts an empty PostgreSQL with testcontainers, applies `Migrator::up` and runs the generator of the `sea-orm-cli` crate, pinned in `Cargo.toml` to the `sea-orm` version, on the resulting schema. Docker must run.
 Its moon layer is `tool`; the backend lists it in `dependsOn`, so a change here affects the backend.
+It is the one tool that depends on an app's code: a Cargo path dependency on `apps/backend/migrations`, because the backend owns its migrations. moon doesn't see that edge, and a `dependsOn` on the backend would be a cycle, so the `sources` file group in `moon.yml` lists the migrations instead; a migration change still affects this tool.
 
 ## Structure
 
