@@ -1,7 +1,7 @@
 import { createAsync, revalidate, useNavigate } from "@solidjs/router";
 import { createAuthClient } from "better-auth/solid";
 import { getCurrentUser } from "~/server/accounts/adapters/functions/getCurrentUser";
-import { type AuthCallResult, runAuthCall } from "./runAuthCall";
+import { type AuthCallResult, runAuthCall } from "~/utils/auth/runAuthCall";
 
 // Same origin: the client calls /api/auth/* on the server that rendered the page.
 const authClient = createAuthClient();

@@ -4,7 +4,7 @@ import { Match, Switch } from "solid-js";
 import { AuthError } from "~/components/auth/AuthError";
 import { useI18n } from "~/i18n/I18nProvider";
 import type { CurrentUser } from "~/server/accounts/application/ports/getCurrentUser";
-import type { AuthErrorKey } from "~/stores/authErrorKey";
+import type { AuthErrorKey } from "~/utils/auth/authErrorKey";
 
 type AccountNavProps = {
   /** Undefined while it loads; the nav stays empty until then. */

@@ -3,8 +3,8 @@ import { A, type RouteSectionProps } from "@solidjs/router";
 import { createSignal, Suspense } from "solid-js";
 import { AccountNav } from "~/components/shell/AccountNav";
 import { LanguageSwitcher } from "~/components/shell/LanguageSwitcher";
-import type { AuthErrorKey } from "~/stores/authErrorKey";
 import { createSession } from "~/stores/session";
+import type { AuthErrorKey } from "~/utils/auth/authErrorKey";
 
 /** The layout around every page: a sticky header and a centred, mobile-first main column. */
 export const AppShell = (props: RouteSectionProps) => {

@@ -9,10 +9,10 @@ import {
 import { A } from "@solidjs/router";
 import { useI18n } from "~/i18n/I18nProvider";
 import { createPendingSubmit } from "~/primitives/createPendingSubmit";
-import type { AuthErrorKey } from "~/stores/authErrorKey";
 import type { SignUpInput } from "~/stores/session";
+import type { AuthErrorKey } from "~/utils/auth/authErrorKey";
+import { readFormDataField } from "~/utils/readFormDataField";
 import { AuthError } from "./AuthError";
-import { readField } from "./readField";
 
 type SignUpFormProps = {
   /** Why the last attempt failed. */
@@ -25,9 +25,9 @@ export const SignUpForm = (props: SignUpFormProps) => {
   const { t } = useI18n();
   const { pending, submit } = createPendingSubmit(
     (form): SignUpInput => ({
-      name: readField(form, "name").trim(),
-      email: readField(form, "email"),
-      password: readField(form, "password"),
+      name: readFormDataField(form, "name").trim(),
+      email: readFormDataField(form, "email"),
+      password: readFormDataField(form, "password"),
     }),
     (input) => props.onSubmit(input),
   );

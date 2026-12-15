@@ -4,10 +4,10 @@ import { TextField, TextFieldInput, TextFieldLabel } from "@evie/ui/textField";
 import { A } from "@solidjs/router";
 import { useI18n } from "~/i18n/I18nProvider";
 import { createPendingSubmit } from "~/primitives/createPendingSubmit";
-import type { AuthErrorKey } from "~/stores/authErrorKey";
 import type { SignInInput } from "~/stores/session";
+import type { AuthErrorKey } from "~/utils/auth/authErrorKey";
+import { readFormDataField } from "~/utils/readFormDataField";
 import { AuthError } from "./AuthError";
-import { readField } from "./readField";
 
 type SignInFormProps = {
   /** Why the last attempt failed. */
@@ -20,8 +20,8 @@ export const SignInForm = (props: SignInFormProps) => {
   const { t } = useI18n();
   const { pending, submit } = createPendingSubmit(
     (form): SignInInput => ({
-      email: readField(form, "email"),
-      password: readField(form, "password"),
+      email: readFormDataField(form, "email"),
+      password: readFormDataField(form, "password"),
     }),
     (input) => props.onSubmit(input),
   );

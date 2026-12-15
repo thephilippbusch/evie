@@ -1,8 +1,8 @@
 import { Navigate } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import { SignInForm } from "~/components/auth/SignInForm";
-import type { AuthErrorKey } from "~/stores/authErrorKey";
 import { createSession } from "~/stores/session";
+import type { AuthErrorKey } from "~/utils/auth/authErrorKey";
 
 const SignIn = () => {
   const session = createSession();
