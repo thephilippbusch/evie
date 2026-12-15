@@ -424,6 +424,9 @@ dependencies = [
 [[package]]
 name = "backend-core"
 version = "0.2.0"
+dependencies = [
+ "thiserror",
+]
 
 [[package]]
 name = "backend-migrations"
