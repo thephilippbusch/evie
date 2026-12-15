@@ -2,7 +2,7 @@
 
 ## Roles first, then features
 
-An app's `src/` splits by role: server code, UI and routing never share a folder. The UI folders hold one folder per feature. `server/` holds one folder per bounded context, with its layers inside, as the `clean-architecture` skill lays out.
+An app's `src/` splits by role: server code, UI and routing never share a folder, and a role folder holds only its role: a helper never sits in `components/` or `stores/`. The UI folders hold one folder per feature. `server/` holds one folder per bounded context, with its layers inside, as the `clean-architecture` skill lays out.
 
 ```text
 src/
@@ -15,7 +15,8 @@ src/
 │   └── AppShell.tsx                # layouts around pages
 ├── components/                     # Solid components, grouped by feature
 │   └── events/
-│       └── EventCard.tsx           # reads its texts with useI18n()
+│       ├── EventCard.tsx           # reads its texts with useI18n()
+│       └── utils/                  # helpers only these components use
 ├── stores/                         # Solid stores (createStore), by feature
 ├── contexts/                       # context providers
 ├── primitives/                     # reactive create* helpers, Solid's hooks
@@ -32,8 +33,9 @@ src/
 │   │   ├── adapters/functions/getEvent.ts  # server functions (query, action)
 │   │   └── adapters/http/getEventApi.ts  # the effect an API route runs
 │   └── runtime.ts                        # appRuntime, the composition root
-└── lib/                            # pure helpers that server and UI share
-    └── dates.ts
+└── utils/                          # helpers, never components, stores or validators
+    ├── dates.ts
+    └── auth/                       # helpers of one feature
 ```
 
 Create a folder when the first file needs it; don't add empty ones. The `clean-architecture` and `effect-service` skills cover `server/`; UI primitives that apps share live in `libs/ui` and follow the `ui-component` skill.
@@ -93,9 +95,9 @@ Export only what another module uses. Helpers stay unexported, so they can chang
 ```ts
 // wrong
 import { freePlaces } from "~/server/stays/domain";
-import { formatDay } from "../lib/dates";
+import { formatDay } from "../utils/dates";
 
 // right
 import { freePlaces } from "~/server/stays/domain/freePlaces";
-import { formatDay } from "~/lib/dates";
+import { formatDay } from "~/utils/dates";
 ```

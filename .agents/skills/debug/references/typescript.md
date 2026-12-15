@@ -9,7 +9,7 @@ moon caches a task's result by its inputs and replays it when they haven't chang
 | Goal                              | Command                                                        |
 | --------------------------------- | -------------------------------------------------------------- |
 | Tests whose name matches a regex  | `moon run <project>:test -- -t "joins words"`                  |
-| One file                          | `moon run <project>:test -- src/lib/slug.test.ts`              |
+| One file                          | `moon run <project>:test -- src/utils/slug.test.ts`            |
 | Stop at the first failure         | `moon run <project>:test -- --bail`                            |
 | Flaky test: run each test n times | `moon run --force <project>:test -- -t "name" --rerun-each 50` |
 | Slow or hanging test              | `moon run <project>:test -- -t "name" --timeout 30000`         |
@@ -19,7 +19,7 @@ moon caches a task's result by its inputs and replays it when they haven't chang
 ## Step through with a debugger
 
 ```sh
-bun test --inspect-brk src/lib/slug.test.ts
+bun test --inspect-brk src/utils/slug.test.ts
 ```
 
 Run it in the project directory. bun prints a `debug.bun.sh` URL; open it, set breakpoints and continue. `--inspect-wait` waits for the debugger without stopping on the first line. A `debugger;` statement in the code stops there. The same flags work for a server: `bun --inspect <entry>`.
