@@ -5,12 +5,13 @@ import { authHandler } from "~/server/platform/auth/authHandler";
 import { authLive } from "~/server/platform/auth/authLive";
 import { sessionLive } from "~/server/platform/auth/sessionLive";
 import { backendTransportLive } from "~/server/platform/backendTransport";
+import { smtpMailerLive } from "~/server/platform/mail/smtpMailer";
 import { pingBackendGrpc } from "~/server/system/adapters/backend/pingBackendGrpc";
 import { getPingLive } from "~/server/system/application/getPing";
 
 /**
  * Every use case, provided with its backend adapters, which share one backend transport, and with
- * the session on BetterAuth. `Session` stays in the output for server functions that check the
+ * the session on BetterAuth, which sends its emails over SMTP. `Session` stays in the output for server functions that check the
  * user, and `Auth` for the `/api/auth/*` route.
  */
 const appLayer = Layer.mergeAll(getPingLive, getCurrentUserLive).pipe(
@@ -19,6 +20,7 @@ const appLayer = Layer.mergeAll(getPingLive, getCurrentUserLive).pipe(
   Layer.provideMerge(sessionLive),
   Layer.provideMerge(authLive),
   Layer.provide(authDatabaseLive),
+  Layer.provide(smtpMailerLive),
 );
 
 /** Runs the server's effects. Only server functions and API routes use it. */

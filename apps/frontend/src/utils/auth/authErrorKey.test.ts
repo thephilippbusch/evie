@@ -4,6 +4,7 @@ import { authErrorKey } from "./authErrorKey";
 describe("authErrorKey", () => {
   const cases = [
     ["INVALID_EMAIL_OR_PASSWORD", "invalidCredentials"],
+    ["EMAIL_NOT_VERIFIED", "emailNotVerified"],
     ["USER_ALREADY_EXISTS", "emailTaken"],
     ["USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "emailTaken"],
     ["INVALID_EMAIL", "invalidEmail"],

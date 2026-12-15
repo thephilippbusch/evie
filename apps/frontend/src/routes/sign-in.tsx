@@ -14,6 +14,7 @@ const SignIn = () => {
         onSubmit={async (input) => {
           setError(await session.signIn(input));
         }}
+        onResendVerification={session.resendVerification}
       />
     </Show>
   );

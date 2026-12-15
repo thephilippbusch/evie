@@ -41,14 +41,52 @@ export const en = {
       toSignIn: "Sign in",
     },
     signOut: "Sign out",
+    checkEmail: {
+      title: "Check your email",
+      body: (email: string) =>
+        `We sent a link to ${email}. Open it to confirm your address, and you're signed in.`,
+      haveAccount: "Already have an account with this address?",
+      toSignIn: "Sign in",
+    },
+    emailVerified: {
+      title: "Email address confirmed",
+      signedIn: "You're signed in.",
+      toHome: "Go to the start page",
+      signInToContinue: "Sign in to continue.",
+      toSignIn: "Sign in",
+      expiredTitle: "This link has expired",
+      expired: "Enter your email address, and we'll send you a new link.",
+      invalidTitle: "This link doesn't work",
+      invalid:
+        "It may have been used already or copied incompletely. Enter your email address, and we'll send you a new link.",
+    },
+    resend: {
+      submit: "Send a new link",
+      pending: "Sending…",
+      // The same text for every address, so it doesn't tell whether the address has an account.
+      sent: "If this address has an account that isn't confirmed yet, a new link is on its way.",
+    },
     errors: {
       invalidCredentials: "The email or the password is wrong.",
+      emailNotVerified: "Confirm your email address first: open the link we sent you.",
       emailTaken: "There's already an account with this email. Sign in instead.",
       invalidEmail: "This email address isn't valid.",
       passwordTooShort: "The password needs at least 8 characters.",
       passwordTooLong: "The password can have at most 128 characters.",
       tooManyAttempts: "Too many attempts. Wait a minute and try again.",
       generic: "Something went wrong. Try again later.",
+    },
+  },
+  // The emails the server sends, in the language of the request that triggered them.
+  email: {
+    verification: {
+      subject: "Confirm your email address",
+      greeting: (name: string) => `Hi ${name},`,
+      body: "Confirm your email address to finish creating your account.",
+      button: "Confirm email address",
+      linkFallback: "If the button doesn't work, open this link:",
+      linkExpiry: "The link works for one hour.",
+      ignore: "If you didn't create an account, ignore this email.",
     },
   },
 };

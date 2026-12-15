@@ -103,6 +103,11 @@ services:
       # Open the app at this origin: BetterAuth rejects sign-in from any other,
       # such as http://localhost:3000.
       BETTER_AUTH_URL: http://127.0.0.1:3000
+      # Mailpit catches every email, such as the verification links; read
+      # them on http://127.0.0.1:8025.
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      MAIL_FROM: evie <noreply@evie.local>
     ports:
       - '127.0.0.1:3000:3000'
     # The backend starts only after the backend migrations, so the frontend
@@ -111,6 +116,8 @@ services:
       frontend-migrate:
         condition: service_completed_successfully
       backend:
+        condition: service_started
+      mailpit:
         condition: service_started
 
 volumes:

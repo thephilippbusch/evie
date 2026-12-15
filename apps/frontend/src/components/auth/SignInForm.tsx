@@ -2,28 +2,39 @@ import { Button } from "@evie/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@evie/ui/card";
 import { TextField, TextFieldInput, TextFieldLabel } from "@evie/ui/textField";
 import { A } from "@solidjs/router";
+import { createSignal, Show } from "solid-js";
 import { useI18n } from "~/i18n/I18nProvider";
 import { createPendingSubmit } from "~/primitives/createPendingSubmit";
 import type { SignInInput } from "~/stores/session";
 import type { AuthErrorKey } from "~/utils/auth/authErrorKey";
 import { readFormDataField } from "~/utils/readFormDataField";
 import { AuthError } from "./AuthError";
+import { ResendVerification } from "./ResendVerification";
 
 type SignInFormProps = {
   /** Why the last attempt failed. */
   readonly error: AuthErrorKey | undefined;
   readonly onSubmit: (input: SignInInput) => Promise<void>;
+  /** Sends a new verification link; offered when the address isn't confirmed yet. */
+  readonly onResendVerification: (email: string) => Promise<AuthErrorKey | undefined>;
 };
 
-/** Email and password; disabled while the sign-in runs. */
+/**
+ * Email and password; disabled while the sign-in runs. When the address isn't confirmed yet, it
+ * offers a new verification link for the address of the last attempt.
+ */
 export const SignInForm = (props: SignInFormProps) => {
   const { t } = useI18n();
+  const [lastEmail, setLastEmail] = createSignal("");
   const { pending, submit } = createPendingSubmit(
     (form): SignInInput => ({
       email: readFormDataField(form, "email"),
       password: readFormDataField(form, "password"),
     }),
-    (input) => props.onSubmit(input),
+    (input) => {
+      setLastEmail(input.email);
+      return props.onSubmit(input);
+    },
   );
 
   return (
@@ -55,6 +66,14 @@ export const SignInForm = (props: SignInFormProps) => {
           </p>
         </CardFooter>
       </form>
+      {/* Outside the sign-in form, because forms can't nest. */}
+      <Show when={props.error === "emailNotVerified"}>
+        <ResendVerification
+          email={lastEmail()}
+          onResend={props.onResendVerification}
+          class="border-t p-4 sm:p-6"
+        />
+      </Show>
     </Card>
   );
 };
