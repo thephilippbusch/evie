@@ -1,6 +1,7 @@
 /** The texts under `auth.errors` in the dictionaries. */
 export type AuthErrorKey =
   | "invalidCredentials"
+  | "emailNotVerified"
   | "emailTaken"
   | "invalidEmail"
   | "passwordTooShort"
@@ -15,8 +16,8 @@ type AuthFailure = {
 };
 
 /**
- * Picks the text for a failed sign-in or sign-up from BetterAuth's error code. The server's own
- * message is English and may change, so the page never shows it.
+ * Picks the text for a failed sign-in, sign-up or request for a new link from BetterAuth's error
+ * code. The server's own message is English and may change, so the page never shows it.
  */
 export const authErrorKey = (failure: AuthFailure): AuthErrorKey => {
   // BetterAuth's rate limit answers 429 without a code.
@@ -26,6 +27,8 @@ export const authErrorKey = (failure: AuthFailure): AuthErrorKey => {
   switch (failure.code) {
     case "INVALID_EMAIL_OR_PASSWORD":
       return "invalidCredentials";
+    case "EMAIL_NOT_VERIFIED":
+      return "emailNotVerified";
     case "USER_ALREADY_EXISTS":
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
       return "emailTaken";
