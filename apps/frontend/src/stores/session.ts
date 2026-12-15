@@ -27,7 +27,8 @@ export const createSession = () => {
 
   return {
     currentUser,
-    signIn: (input: SignInInput) => run(() => authClient.signIn.email(input), "/"),
+    /** Lands on `to` after the sign-in; check it with `safeRedirect` when it comes from the URL. */
+    signIn: (input: SignInInput, to = "/") => run(() => authClient.signIn.email(input), to),
     signUp: (input: SignUpInput) => run(() => authClient.signUp.email(input), "/"),
     signOut: () => run(() => authClient.signOut(), "/"),
   };
