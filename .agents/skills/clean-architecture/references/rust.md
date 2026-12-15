@@ -216,7 +216,7 @@ impl<R: EventRepository> CreateEvent<R> {
 impl<R: EventRepository> CreateEventUseCase for CreateEvent<R> {
     async fn execute(&self, command: CreateEventCommand) -> Result<EventCreated, CreateEventError> {
         let title = EventTitle::parse(&command.title)?;
-        let event = Event::draft(title, command.actor.user());
+        let event = Event::draft(title, command.actor.user_id().clone());
         self.events.save(&event).await?;
         Ok(EventCreated { event_id: event.id() })
     }
@@ -267,7 +267,7 @@ mod tests {
     }
 
     fn command(title: &str) -> CreateEventCommand {
-        CreateEventCommand { actor: Actor::user(UserId::new()), title: title.to_owned() }
+        CreateEventCommand { actor: Actor::user(UserId::new("user-1").unwrap()), title: title.to_owned() }
     }
 
     #[tokio::test]

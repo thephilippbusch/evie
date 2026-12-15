@@ -41,39 +41,16 @@ export const backendTransportLive = Layer.effect(
 ```
 
 - `BACKEND_URL` has no default: a missing value fails the layer with a `ConfigError` on the first call, instead of silently calling localhost.
-- The backend serves plaintext gRPC with no auth of its own, so it stays on the internal network: no host port in `compose.yaml` or a deployment, and `BACKEND_URL` always points to an internal address.
+- The backend serves plaintext gRPC, so it stays on the internal network: no host port in `compose.yaml` or a deployment, and `BACKEND_URL` always points to an internal address.
 
 ### `src/server/platform/callBackend.ts`
 
-```ts
-import { type CallOptions, Code, ConnectError } from "@connectrpc/connect";
-import { Data, Effect } from "effect";
-import { BackendUnavailable } from "~/server/kernel/errors";
+Runs one RPC with a 5-second deadline, cancels it when the effect is interrupted, and turns `Unavailable` and `DeadlineExceeded` into `BackendUnavailable` and every other code into `BackendError`, which the adapter maps.
 
-/** How long one backend call may take. */
-const TIMEOUT_MS = 5000;
-
-/** The backend answered with a status code that the adapter didn't turn into a port error. */
-export class BackendError extends Data.TaggedError("BackendError")<{
-  readonly code: Code;
-  readonly cause: ConnectError;
-}> {}
-
-const toFailure = (cause: unknown): BackendUnavailable | BackendError => {
-  const error = ConnectError.from(cause);
-  if (error.code === Code.Unavailable || error.code === Code.DeadlineExceeded) {
-    return new BackendUnavailable({ cause: error });
-  }
-  return new BackendError({ code: error.code, cause: error });
-};
-
-/** Runs one RPC with a deadline. Interrupting the effect cancels the call. */
-export const callBackend = <A>(call: (options: CallOptions) => Promise<A>) =>
-  Effect.tryPromise({
-    try: (signal) => call({ signal, timeoutMs: TIMEOUT_MS }),
-    catch: toFailure,
-  });
-```
+| Function                      | For                                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `callBackend(call)`           | an RPC of a public service: `evie.ping.v1.PingService`                                    |
+| `callBackendAs(userId, call)` | every other RPC: it signs a user token with `BackendToken` and sends it as a bearer token |
 
 ## The driven port
 
@@ -138,15 +115,49 @@ getUnit: (unitId) =>
 
 Request fields are camelCase in TypeScript: `unit_id` becomes `unitId`.
 
+## User-scoped calls
+
+Every RPC but ping's needs the verified user. The port method takes the user's `UserId` from the kernel, which the server function got from `Session`, and the adapter calls with `callBackendAs`. It needs `BackendToken`, so the adapter takes the service when its layer is built and provides it to each call; the port's type stays free of it:
+
+```ts
+// src/server/accommodations/adapters/backend/unitsBackendGrpc.ts
+export const unitsBackendGrpc = Layer.effect(
+  UnitsBackend,
+  Effect.gen(function* () {
+    const client = createClient(UnitService, yield* BackendTransport);
+    const tokens = yield* BackendToken;
+    return UnitsBackend.of({
+      getUnit: (userId, unitId) =>
+        callBackendAs(userId, (options) => client.getUnit({ unitId }, options)).pipe(
+          Effect.provideService(BackendToken, tokens),
+          // Signing failed: BetterAuth's database is down, as for a session lookup.
+          Effect.catchTag("AuthUnavailable", (error) => Effect.fail(new BackendUnavailable({ cause: error }))),
+          Effect.catchTag("BackendError", (error) =>
+            error.code === Code.NotFound ? Effect.fail(new UnitNotFound({ unitId })) : Effect.die(error),
+          ),
+          Effect.flatMap((response) => Schema.decodeUnknownEffect(Unit)(response.unit)),
+          Effect.catchTag("SchemaError", Effect.die),
+        ),
+    });
+  }),
+);
+```
+
+- `BackendToken`, in `src/server/platform/backendToken.ts`, signs a JWT for the user with BetterAuth's JWT plugin: EdDSA, valid for 5 minutes, issuer `BETTER_AUTH_URL`, audience `evie-backend`. The backend checks it against `/api/auth/jwks`.
+- An `Unauthenticated` from the backend means the token was missing or invalid: a bug in the BFF, so let it die.
+- Test the adapter with a stub `BackendToken`, as `src/server/platform/callBackend.test.ts` does, and the in-memory backend below.
+
 ## Runtime
 
-Provide the use case with the adapter, and the adapter with the transport:
+Provide the use case with the adapter, and the adapter with the transport. `BackendToken` comes from `backendTokenLive`, which `runtime.ts` already provides:
 
 ```ts
 // src/server/runtime.ts
 const appLayer = Layer.mergeAll(getPingLive).pipe(
   Layer.provide(pingBackendGrpc),
   Layer.provide(backendTransportLive),
+  Layer.provide(backendTokenLive),
+  // … the session and BetterAuth layers
 );
 ```
 

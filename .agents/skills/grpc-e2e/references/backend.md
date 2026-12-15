@@ -68,7 +68,9 @@ impl<P: PingUseCase + 'static> ping_service_server::PingService for PingApi<P> {
 }
 ```
 
-With input and errors, the handler does more. It checks the input, maps it to the query, calls the port and maps the result and the error. The example leaves out who calls: once #34 (_planned_) passes the verified user from the BFF, a user-scoped handler also puts that user in the command or query, and the use case answers `permission_denied` or `not_found` when the user has no access.
+With input and errors, the handler does more. It reads the verified user, checks the input, maps it to the query, calls the port and maps the result and the error. The use case answers `permission_denied` or `not_found` when the user has no access.
+
+`IdentityLayer` in `src/identity/` checks the BFF's user token before any handler of a non-public service runs, and answers `unauthenticated` without one. The handler reads the user with `crate::identity::actor(&request)?` and puts the `Actor` in the command or query. Handler tests build the request with `crate::identity::testing::request(message)`, which carries a test actor.
 
 ```rust
 // src/accommodations/grpc.rs
@@ -94,6 +96,7 @@ impl<G: GetUnitUseCase + 'static> unit_service_server::UnitService for UnitApi<G
         &self,
         request: Request<proto::GetUnitRequest>,
     ) -> Result<Response<proto::GetUnitResponse>, Status> {
+        let actor = crate::identity::actor(&request)?;
         // Malformed input is the adapter's own error; use case errors go
         // through the mapper below.
         let unit_id = Uuid::parse_str(&request.get_ref().unit_id)
@@ -101,7 +104,7 @@ impl<G: GetUnitUseCase + 'static> unit_service_server::UnitService for UnitApi<G
 
         let unit = self
             .get_unit
-            .execute(GetUnitQuery { unit_id: unit_id.into() })
+            .execute(GetUnitQuery { actor, unit_id: unit_id.into() })
             .await
             .map_err(get_unit_status)?;
 
@@ -192,6 +195,7 @@ async fn ping_returns_the_backend_version() {
 
 - An RPC that needs no database runs against `unreachable_database_url`, which needs no Docker.
 - An RPC that reads tables starts a migrated database with `start_migrated_postgres`, which the `seaorm-migration` skill adds to `tests/common/mod.rs` with the first table.
+- The test server accepts the tokens of `common::user_token(user_id)`. A call to a non-public service sends one as `authorization: Bearer <token>` metadata; `tests/identity.rs` shows the rejected calls.
 - Test each status code the RPC's comment names, and assert on the code, not the message:
 
 ```rust
@@ -200,6 +204,7 @@ mod common;
 
 use common::TestServer;
 use evie_proto::evie::accommodations::v1::{GetUnitRequest, unit_service_client::UnitServiceClient};
+use tonic::Request;
 use uuid::Uuid;
 
 #[tokio::test]
@@ -207,11 +212,11 @@ async fn get_unit_returns_not_found_for_an_unknown_id() {
     let (_postgres, database_url) = common::start_migrated_postgres().await;
     let server = TestServer::start(&database_url).await;
     let mut client = UnitServiceClient::new(server.channel());
+    let mut request = Request::new(GetUnitRequest { unit_id: Uuid::new_v4().to_string() });
+    let token = format!("Bearer {}", common::user_token("user-1"));
+    request.metadata_mut().insert("authorization", token.parse().unwrap());
 
-    let err = client
-        .get_unit(GetUnitRequest { unit_id: Uuid::new_v4().to_string() })
-        .await
-        .unwrap_err();
+    let err = client.get_unit(request).await.unwrap_err();
 
     assert_eq!(err.code(), tonic::Code::NotFound);
     drop(client);
