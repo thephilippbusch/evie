@@ -17,9 +17,9 @@ Stack-specific patterns belong to their own skills: Effect services, layers, `Co
 
 ## Structure
 
-- An app's `src/` splits by role first: `server/` for all logic, the UI by Solid concept (`components/`, `layouts/`, `stores/`, `contexts/`, `primitives/`), `i18n/` for the texts, and `routes/` for routing. `server/` splits by bounded context, then layer, as the `clean-architecture` skill lays out: `server/events/application/`. The UI folders split by feature: `components/events/`.
+- An app's `src/` splits by role first: `server/` for all logic, the UI by Solid concept (`components/`, `layouts/`, `stores/`, `contexts/`, `primitives/`), helpers in `utils/`, `i18n/` for the texts, and `routes/` for routing. `server/` splits by bounded context, then layer, as the `clean-architecture` skill lays out: `server/events/application/`. The UI folders split by feature: `components/events/`.
 - The UI holds as little logic as possible. Routes stay thin: they load data from server functions and pass it to components as props. Components and layouts import from `server/` only with `import type`.
-- Pure helpers that server and UI both use and that belong to no feature go in `src/lib/`.
+- A role folder holds only its role: no helpers in `components/` or `stores/`. Helpers go in `src/utils/`, by feature where they have one, such as `utils/auth/`. A module that only one folder uses can sit next to it in a role subfolder, such as `components/events/utils/`, but `utils/` never holds components, stores or validators.
 - One concept per module: a file exports one main thing plus its own types. A second concept gets its own file.
 - Write functions and components as `const` arrow functions, not `function` declarations. A route defines its component as a `const` and ends with `export default <Name>;`.
 - Named exports only. Default exports only where a framework requires them, such as SolidStart route files.

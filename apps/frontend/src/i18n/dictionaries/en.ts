@@ -10,11 +10,46 @@ export const en = {
       de: "Deutsch",
       en: "English",
     },
+    account: {
+      label: "Account",
+      signIn: "Sign in",
+      signedInAs: (name: string) => `Signed in as ${name}`,
+    },
   },
   ping: {
     title: "Backend",
     version: (version: string) => `Backend version ${version}`,
     unreachable: "The backend can't be reached right now. Try again later.",
+  },
+  auth: {
+    email: "Email",
+    password: "Password",
+    signIn: {
+      title: "Sign in",
+      submit: "Sign in",
+      pending: "Signing in…",
+      noAccount: "No account yet?",
+      toSignUp: "Create one",
+    },
+    signUp: {
+      title: "Create your account",
+      name: "Name",
+      passwordHint: "At least 8 characters.",
+      submit: "Create account",
+      pending: "Creating your account…",
+      haveAccount: "Already have an account?",
+      toSignIn: "Sign in",
+    },
+    signOut: "Sign out",
+    errors: {
+      invalidCredentials: "The email or the password is wrong.",
+      emailTaken: "There's already an account with this email. Sign in instead.",
+      invalidEmail: "This email address isn't valid.",
+      passwordTooShort: "The password needs at least 8 characters.",
+      passwordTooLong: "The password can have at most 128 characters.",
+      tooManyAttempts: "Too many attempts. Wait a minute and try again.",
+      generic: "Something went wrong. Try again later.",
+    },
   },
 };
 

@@ -11,7 +11,7 @@ Run every command in the project's directory.
    ```ts
    import { bench, do_not_optimize, run, summary } from "mitata";
 
-   import { slugify } from "../src/lib/slug";
+   import { slugify } from "../src/utils/slug";
 
    summary(() => {
      bench("slugify", () => do_not_optimize(slugify("Summer Party 2026")));
