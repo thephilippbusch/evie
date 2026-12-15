@@ -51,6 +51,18 @@ export const en = {
       generic: "Something went wrong. Try again later.",
     },
   },
+  // The emails the server sends, in the language of the request that triggered them.
+  email: {
+    verification: {
+      subject: "Confirm your email address",
+      greeting: (name: string) => `Hi ${name},`,
+      body: "Confirm your email address to finish creating your account.",
+      button: "Confirm email address",
+      linkFallback: "If the button doesn't work, open this link:",
+      linkExpiry: "The link works for one hour.",
+      ignore: "If you didn't create an account, ignore this email.",
+    },
+  },
 };
 
 export type Dictionary = typeof en;

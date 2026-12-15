@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ConfigProvider, Effect, Layer } from "effect";
+import { Mailer } from "~/server/kernel/mailer";
 import { authDatabaseLive } from "./authDatabase";
 import { Auth, authLive } from "./authLive";
 
@@ -10,11 +11,15 @@ const VALID = {
   BETTER_AUTH_URL: "http://127.0.0.1:3000",
 };
 
+// These tests send no email.
+const unusedMailer = Layer.succeed(Mailer, Mailer.of({ send: () => Effect.die("unused") }));
+
 const buildWith = (env: Record<string, string>) =>
   Effect.scoped(
     Layer.build(
       authLive.pipe(
         Layer.provide(authDatabaseLive),
+        Layer.provide(unusedMailer),
         Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
       ),
     ),

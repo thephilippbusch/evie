@@ -49,4 +49,15 @@ export const de: Dictionary = {
       generic: "Da ist etwas schiefgelaufen. Versuche es später noch einmal.",
     },
   },
+  email: {
+    verification: {
+      subject: "Bestätige deine E-Mail-Adresse",
+      greeting: (name) => `Hallo ${name},`,
+      body: "Bestätige deine E-Mail-Adresse, damit dein Konto fertig eingerichtet ist.",
+      button: "E-Mail-Adresse bestätigen",
+      linkFallback: "Falls der Button nicht funktioniert, öffne diesen Link:",
+      linkExpiry: "Der Link ist eine Stunde lang gültig.",
+      ignore: "Falls du kein Konto erstellt hast, ignoriere diese E-Mail.",
+    },
+  },
 };

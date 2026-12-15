@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { ConfigProvider, Effect, Layer, Logger, ManagedRuntime, Option } from "effect";
 import postgres from "postgres";
+import { type EmailMessage, Mailer, MailUnavailable } from "~/server/kernel/mailer";
 import { Session } from "~/server/kernel/session";
 import { authDatabaseLive } from "./authDatabase";
 import { authHandler } from "./authHandler";
@@ -17,12 +18,28 @@ const IMAGE = "postgres:19-alpine";
 const INIT_ROLES = join(import.meta.dir, "../../../../../../scripts/postgres-init-roles.sh");
 const MIGRATIONS = join(import.meta.dir, "../../../../drizzle");
 const BASE_URL = "http://127.0.0.1:3000";
+const CALLBACK_PATH = "/email-verified";
+
+/** Every email sent during the run. Each test uses its own addresses. */
+const sentEmails: Array<EmailMessage> = [];
+
+/** Keeps each email, except to addresses that start with `undeliverable`, where the server fails. */
+const capturingMailer = Layer.succeed(
+  Mailer,
+  Mailer.of({
+    send: (message) =>
+      message.to.startsWith("undeliverable")
+        ? Effect.fail(new MailUnavailable())
+        : Effect.sync(() => void sentEmails.push(message)),
+  }),
+);
 
 /** Session and Auth on the database at `url`, as runtime.ts wires them. */
 const authLayerFor = (url: string) =>
   sessionLive.pipe(
     Layer.provideMerge(authLive),
     Layer.provide(authDatabaseLive),
+    Layer.provide(capturingMailer),
     Layer.provide(
       ConfigProvider.layer(
         ConfigProvider.fromUnknown({
@@ -52,9 +69,37 @@ const headersWithCookiesOf = (response: Response) =>
       .join("; "),
   });
 
+const emailsTo = (email: string) => sentEmails.filter((message) => message.to === email);
+
+/** The verification link in the last email to `email`. */
+const linkSentTo = (email: string) => {
+  const link = emailsTo(email)
+    .at(-1)
+    ?.text.match(/https?:\/\/\S*\/verify-email\?\S+/)?.[0];
+  if (link === undefined) {
+    throw new Error(`No verification link was sent to ${email}`);
+  }
+  return link;
+};
+
+/** Opens a link in the browser: a GET through the `/api/auth/*` handler. */
+const open = (link: string) => run(authHandler(new Request(link)));
+
 const signUp = async (email: string, password = "correct horse battery") =>
   (await auth()).api.signUpEmail({
-    body: { name: "Ada Lovelace", email, password },
+    body: { name: "Ada Lovelace", email, password, callbackURL: CALLBACK_PATH },
+    asResponse: true,
+  });
+
+/** Signs up and opens the link from the email; the response sets the session cookie. */
+const signUpConfirmed = async (email: string, password = "correct horse battery") => {
+  await signUp(email, password);
+  return open(linkSentTo(email));
+};
+
+const requestVerificationEmail = async (email: string) =>
+  (await auth()).api.sendVerificationEmail({
+    body: { email, callbackURL: CALLBACK_PATH },
     asResponse: true,
   });
 
@@ -86,20 +131,56 @@ afterAll(async () => {
 });
 
 describe("sessionLive", () => {
-  test("returns the user behind the cookie that sign-up sets", async () => {
-    const response = await signUp("ada@evie.test");
+  test("sends one verification email on sign-up and sets no session", async () => {
+    const response = await signUp("verify@evie.test");
 
     const user = await currentUser(headersWithCookiesOf(response));
 
     expect(response.status).toBe(200);
+    expect(Option.isNone(user)).toBe(true);
+    expect(emailsTo("verify@evie.test")).toHaveLength(1);
+  });
+
+  test("rejects sign-in before the address is confirmed with EMAIL_NOT_VERIFIED, and sends no new link", async () => {
+    await signUp("unconfirmed@evie.test", "the right password");
+
+    const response = await (await auth()).api.signInEmail({
+      body: { email: "unconfirmed@evie.test", password: "the right password" },
+      asResponse: true,
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(await response.json()).toMatchObject({ code: "EMAIL_NOT_VERIFIED" });
+    expect(emailsTo("unconfirmed@evie.test")).toHaveLength(1);
+  });
+
+  test("confirms the address and signs in when the link is opened", async () => {
+    await signUp("confirm@evie.test");
+
+    const response = await open(linkSentTo("confirm@evie.test"));
+    const user = await currentUser(headersWithCookiesOf(response));
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(CALLBACK_PATH);
     expect(Option.getOrThrow(user)).toMatchObject({
       name: "Ada Lovelace",
-      email: "ada@evie.test",
+      email: "confirm@evie.test",
     });
   });
 
+  test("sends a forged link back to the page with INVALID_TOKEN and signs in nobody", async () => {
+    const response = await open(
+      `${BASE_URL}/api/auth/verify-email?token=forged&callbackURL=${encodeURIComponent(CALLBACK_PATH)}`,
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(`${CALLBACK_PATH}?error=INVALID_TOKEN`);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
   test("keeps the session in an HTTP-only, SameSite=Lax cookie", async () => {
-    const response = await signUp("grace@evie.test");
+    const response = await signUpConfirmed("grace@evie.test");
 
     const [sessionCookie] = response.headers.getSetCookie();
 
@@ -107,29 +188,33 @@ describe("sessionLive", () => {
     expect(sessionCookie).toContain("SameSite=Lax");
   });
 
-  test("signs up through authHandler with an HTTP-only cookie that then reads as signed in", async () => {
+  test("signs up through authHandler with the email in the reader's language, and the link signs in", async () => {
     const request = new Request(`${BASE_URL}/api/auth/sign-up/email`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: BASE_URL },
+      headers: { "content-type": "application/json", origin: BASE_URL, "accept-language": "de" },
       body: JSON.stringify({
         name: "Ada Lovelace",
         email: "handler@evie.test",
         password: "correct horse battery",
+        callbackURL: CALLBACK_PATH,
       }),
     });
 
-    const response = await run(authHandler(request));
+    const signUpResponse = await run(authHandler(request));
+    const [email] = emailsTo("handler@evie.test");
+    const response = await open(linkSentTo("handler@evie.test"));
     const [sessionCookie] = response.headers.getSetCookie();
     const user = await currentUser(headersWithCookiesOf(response));
 
-    expect(response.status).toBe(200);
+    expect(signUpResponse.status).toBe(200);
+    expect(email?.subject).toBe("Bestätige deine E-Mail-Adresse");
     expect(sessionCookie).toStartWith("better-auth.session_token=");
     expect(sessionCookie).toContain("HttpOnly");
     expect(Option.getOrThrow(user).email).toBe("handler@evie.test");
   });
 
   test("returns the user again for a later request with the same cookie", async () => {
-    const headers = headersWithCookiesOf(await signUp("reload@evie.test"));
+    const headers = headersWithCookiesOf(await signUpConfirmed("reload@evie.test"));
 
     await currentUser(headers);
     const user = await currentUser(headers);
@@ -152,7 +237,7 @@ describe("sessionLive", () => {
   });
 
   test("fails with AuthUnavailable when the database is down, and keeps the token out of the log", async () => {
-    const headers = headersWithCookiesOf(await signUp("down@evie.test"));
+    const headers = headersWithCookiesOf(await signUpConfirmed("down@evie.test"));
     const [token] = (headers.get("cookie") ?? "").replace(/^[^=]*=/, "").split(".");
     const messages: Array<unknown> = [];
     const captureLogs = Logger.layer([Logger.make(({ message }) => messages.push(message))]);
@@ -172,7 +257,7 @@ describe("sessionLive", () => {
   });
 
   test("returns None after sign-out", async () => {
-    const headers = headersWithCookiesOf(await signUp("signout@evie.test"));
+    const headers = headersWithCookiesOf(await signUpConfirmed("signout@evie.test"));
 
     const signOut = await (await auth()).api.signOut({ headers, asResponse: true });
     const user = await currentUser(headers);
@@ -181,8 +266,8 @@ describe("sessionLive", () => {
     expect(Option.isNone(user)).toBe(true);
   });
 
-  test("signs in with the right password and sets a new session cookie", async () => {
-    await signUp("signin@evie.test", "the right password");
+  test("signs in with the right password once the address is confirmed", async () => {
+    await signUpConfirmed("signin@evie.test", "the right password");
 
     const response = await (await auth()).api.signInEmail({
       body: { email: "signin@evie.test", password: "the right password" },
@@ -206,13 +291,14 @@ describe("sessionLive", () => {
     expect(await response.json()).toMatchObject({ code: "INVALID_EMAIL_OR_PASSWORD" });
   });
 
-  test("rejects a second sign-up with the same email with USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", async () => {
+  test("answers a second sign-up with the same email like a new one, and sends no second email", async () => {
     await signUp("taken@evie.test");
 
     const response = await signUp("taken@evie.test");
 
-    expect(response.status).toBe(422);
-    expect(await response.json()).toMatchObject({ code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" });
+    expect(response.status).toBe(200);
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(emailsTo("taken@evie.test")).toHaveLength(1);
   });
 
   test("rejects a password under 8 characters with PASSWORD_TOO_SHORT", async () => {
@@ -220,5 +306,33 @@ describe("sessionLive", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "PASSWORD_TOO_SHORT" });
+  });
+
+  test("sends a new link on request for an unconfirmed address", async () => {
+    await signUp("resend@evie.test");
+
+    const response = await requestVerificationEmail("resend@evie.test");
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: true });
+    expect(emailsTo("resend@evie.test")).toHaveLength(2);
+  });
+
+  test("answers a link request for an unknown, a confirmed or an undeliverable address the same way", async () => {
+    await signUpConfirmed("confirmed@evie.test");
+    await signUp("undeliverable@evie.test");
+
+    const responses = await Promise.all(
+      ["nobody@evie.test", "confirmed@evie.test", "undeliverable@evie.test"].map(
+        requestVerificationEmail,
+      ),
+    );
+
+    for (const response of responses) {
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ status: true });
+    }
+    expect(emailsTo("nobody@evie.test")).toEqual([]);
+    expect(emailsTo("confirmed@evie.test")).toHaveLength(1);
   });
 });
