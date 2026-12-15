@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import postgres from "postgres";
@@ -52,6 +53,7 @@ describe("migrateAuth", () => {
     expect(tables.map((t) => t.tablename)).toEqual([
       "__drizzle_migrations",
       "account",
+      "jwks",
       "session",
       "user",
       "verification",
@@ -66,7 +68,8 @@ describe("migrateAuth", () => {
       "evie_auth",
       (sql) => sql`select id from auth.__drizzle_migrations`,
     );
-    expect(applied).toHaveLength(1);
+    const migrations = readdirSync(MIGRATIONS).filter((file) => file.endsWith(".sql"));
+    expect(applied).toHaveLength(migrations.length);
   });
 
   test("denies evie_backend access to the auth schema", async () => {
