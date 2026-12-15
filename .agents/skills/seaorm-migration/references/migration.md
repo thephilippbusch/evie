@@ -1,11 +1,11 @@
 # Writing the migration
 
-A migration is one file in `libs/domain-migrations/src/`, named for its module, with one `Migration` struct. `sea_orm_migration::schema` has a helper per column type, such as `pk_uuid`, `string`, `integer`, `text_null` and `timestamp_with_time_zone`. Helpers without `_null` make the column `NOT NULL`.
+A migration is one file in `apps/backend/migrations/src/`, named for its module, with one `Migration` struct. `sea_orm_migration::schema` has a helper per column type, such as `pk_uuid`, `string`, `integer`, `text_null` and `timestamp_with_time_zone`. Helpers without `_null` make the column `NOT NULL`.
 
 ## Create a table
 
 ```rust
-// libs/domain-migrations/src/m20261121_143000_create_place.rs
+// apps/backend/migrations/src/m20261121_143000_create_place.rs
 use sea_orm_migration::{prelude::*, schema::*};
 
 #[derive(DeriveMigrationName)]
@@ -63,7 +63,7 @@ enum Place {
 ## Register it
 
 ```rust
-// libs/domain-migrations/src/lib.rs
+// apps/backend/migrations/src/lib.rs
 mod m20261121_143000_create_place;
 
 // in `impl MigratorTrait for Migrator`
@@ -111,7 +111,7 @@ enum Place {
 }
 ```
 
-## Reference another domain table
+## Reference another backend table
 
 ```rust
 .col(uuid(Booking::PlaceId))

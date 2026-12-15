@@ -5,7 +5,7 @@ description: Changes evie's `auth` schema through the BetterAuth config, regener
 
 # Drizzle migration
 
-Drizzle owns the `auth` schema, with BetterAuth's tables; SeaORM owns the domain schema, with the `seaorm-migration` skill. Read `apps/frontend/AGENTS.md` first.
+Drizzle owns the `auth` schema, with BetterAuth's tables; SeaORM owns the backend schema, with the `seaorm-migration` skill. Read `apps/frontend/AGENTS.md` first.
 
 | File                                                   | Role                                                             |
 | ------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -21,12 +21,12 @@ Drizzle owns the `auth` schema, with BetterAuth's tables; SeaORM owns the domain
 2. Regenerate the schema: `moon run frontend:codegen`. The BetterAuth CLI needs Node on the `PATH`.
 3. Generate the migration: `moon run frontend:generate-migration -- --name <name>`. `<name>` is snake_case and starts with a verb: `add_user_locale`.
 4. Review the new `drizzle/<nnnn>_<name>.sql`: every statement touches `"auth".…` only, no foreign key points outside `auth`, and nothing drops data by surprise. Fix a problem in the config and generate again; edit the SQL only for what drizzle-kit can't express, such as a data backfill.
-5. Apply it to your local database: `moon run :migrate`, with `AUTH_DATABASE_URL` (as `evie_auth`) and `DATABASE_URL` (as `evie_backend`) set. It applies the auth migrations, then the domain ones; a second run applies nothing.
+5. Apply it to your local database: `moon run frontend:migrate`, with `AUTH_DATABASE_URL` set as `evie_auth`. A second run applies nothing.
 6. Check with `moon run frontend:check frontend:test`. `check` runs `check-codegen`, which fails on a stale schema or a missing migration; the tests start PostgreSQL with testcontainers, so Docker must run. Use the `moon-run` skill.
 
 ## Rules
 
-- Tables go in the `auth` schema only. No foreign keys between `auth` and the domain schema; the domain stores the BetterAuth user ID as opaque text.
+- Tables go in the `auth` schema only. No foreign keys between `auth` and the backend schema; the backend stores the BetterAuth user ID as opaque text.
 - Never edit `authSchema.ts` or `drizzle/meta/` by hand, and never edit, rename or delete a migration merged to `main`; add a new one.
 - `drizzle-kit push` is for humans in local dev only. Agents never run it.
 - Never read or write `.env` files; pass the URLs in the environment.

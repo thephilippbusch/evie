@@ -6,32 +6,33 @@ project:
   title: 'backend'
   description: 'The gRPC backend that owns the domain data; the frontend server calls it.'
 
-# Libraries this app uses, so changes to them affect it. The image ships the
-# domain-migrations binary as its `migrate` target, so `moon docker scaffold`
-# needs it here. proto holds the generated gRPC services the backend serves.
-# entity-codegen generates src/entities from the migrations.
-dependsOn: ['domain-migrations', 'entity-codegen', 'proto']
+# Libraries this app uses, so changes to them affect it. proto holds the
+# generated gRPC services the backend serves. entity-codegen generates
+# src/entities from the migrations.
+dependsOn: ['entity-codegen', 'proto']
 
 fileGroups:
   # What decides the output of codegen: the migrations and the entity-codegen
   # generator in tools/.
   entityGenerator:
-    - '/libs/domain-migrations/src/**/*'
-    - '/libs/domain-migrations/Cargo.toml'
+    - 'migrations/src/**/*'
+    - 'migrations/Cargo.toml'
     - '/tools/entity-codegen/src/**/*'
     - '/tools/entity-codegen/Cargo.toml'
     - '/Cargo.lock'
   # Added to the `sources` group of .moon/tasks/rust.yml, so a change to the
-  # kernel or a context crate reruns build, lint, check and test.
+  # kernel, a context crate or the migrations reruns build, lint, check and
+  # test.
   sources:
     - 'crates/**/*'
+    - 'migrations/**/*'
 
 # build, lint, check, test and format come from .moon/tasks/rust.yml, and
 # docker/build and docker/up from .moon/tasks/docker.yml. The commands below
 # replace the inherited ones (`mergeArgs: replace`), so they cover every
-# backend crate: the app crate, the kernel and the context crates, all named
-# `backend*`. cargo fmt takes no glob, so check and format list the packages;
-# add each new crate there.
+# backend crate: the app crate, the kernel, the context crates and the
+# migrations, all named `backend*`. cargo fmt takes no glob, so check and
+# format list the packages; add each new crate there.
 tasks:
   build:
     command: "cargo build --locked -p 'backend*'"
@@ -49,7 +50,7 @@ tasks:
       mergeArgs: 'replace'
 
   format:
-    command: 'cargo fmt -p backend -p backend-core -p backend-system'
+    command: 'cargo fmt -p backend -p backend-core -p backend-migrations -p backend-system'
     options:
       mergeArgs: 'replace'
 
@@ -68,7 +69,7 @@ tasks:
       runFromWorkspaceRoot: true
 
   codegen:
-    description: 'Generate the SeaORM entities in src/entities from the domain migrations; Docker must run for the PostgreSQL container.'
+    description: 'Generate the SeaORM entities in src/entities from the backend migrations; Docker must run for the PostgreSQL container.'
     command: 'cargo run --locked -p entity-codegen -- apps/backend/src/entities'
     type: 'run'
     # Run by hand after a migration change; it rewrites src/entities.
@@ -77,6 +78,17 @@ tasks:
       cache: false
       runInCI: false
       runFromWorkspaceRoot: true
+
+  migrate:
+    description: 'Apply the pending backend migrations in migrations/ to the database in DATABASE_URL.'
+    command: 'cargo run --locked -p backend-migrations -- up'
+    type: 'run'
+    inputs: []
+    options:
+      # The result depends on the database, not only on the inputs.
+      cache: false
+      runInCI: false
+      outputStyle: 'stream'
 
   check-codegen:
     description: 'Fail when src/entities differs from what codegen generates from the migrations.'
@@ -91,7 +103,7 @@ tasks:
 
   # The inherited check, plus the architecture and the codegen checks.
   check:
-    command: 'cargo fmt --check -p backend -p backend-core -p backend-system'
+    command: 'cargo fmt --check -p backend -p backend-core -p backend-migrations -p backend-system'
     options:
       mergeArgs: 'replace'
     deps:

@@ -8,9 +8,10 @@ inheritedBy:
   layer: 'application'
 
 fileGroups:
-  # Shared build inputs: a change to any of them can break every image.
+  # Shared build inputs: a change to any of them can break every image. Each
+  # app's own Dockerfile is covered by `**/*` in `docker/build`, so a change to
+  # it rebuilds only that app's images.
   docker:
-    - '/Dockerfile'
     - '/.dockerignore'
     - '/compose.yaml'
     - '/docker-bake.hcl'

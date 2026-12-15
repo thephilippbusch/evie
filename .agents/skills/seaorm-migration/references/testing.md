@@ -1,6 +1,6 @@
 # Testing a migration
 
-`libs/domain-migrations/tests/migrate.rs` runs the migrations against PostgreSQL in a container. Its `start_database()` helper starts a fresh database for each test, and two tests already cover every migration in `Migrator`: `up_applies_every_migration_and_is_idempotent` and `down_reverts_every_migration`. Each new migration adds two tests of its own, both starting from `start_database()`:
+`apps/backend/migrations/tests/migrate.rs` runs the migrations against PostgreSQL in a container. Its `start_database()` helper starts a fresh database for each test, and two tests already cover every migration in `Migrator`: `up_applies_every_migration_and_is_idempotent` and `down_reverts_every_migration`. Each new migration adds two tests of its own, both starting from `start_database()`:
 
 - a test that `up` creates what the migration adds, through `SchemaManager`'s `has_table`, `has_column` and `has_index`
 - a test that `down` removes it again, so `down` keeps working
@@ -35,4 +35,4 @@ async fn create_place_down_drops_the_place_table() {
 
 `Migrator::down(&db, Some(1))` rolls back only the newest migration. A test of an older migration's `down` rolls back as many steps as it has migrations after it.
 
-Run the tests with `moon run domain-migrations:test`, or one of them with `moon run domain-migrations:test -- create_place`.
+Run the tests with `moon run backend:test`, or one of them with `moon run backend:test -- create_place`.

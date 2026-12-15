@@ -3,7 +3,7 @@
 # runs it once, on an empty volume, from /docker-entrypoint-initdb.d/, as the
 # bootstrap superuser in POSTGRES_USER; nothing else uses that superuser.
 #
-#   evie_backend  owns `public`, the domain schema: the backend and the domain migrations
+#   evie_backend  owns `public`, the backend schema: the backend and its migrations
 #   evie_auth     owns `auth`, BetterAuth's schema: the BFF and the auth migrations
 #
 # Neither role can read the other's schema. The passwords are for local

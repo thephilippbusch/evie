@@ -20,7 +20,7 @@ use tonic_health::pb::{
 };
 
 /// The PostgreSQL image the tests run against. Keep it equal to the one in
-/// `libs/domain-migrations/tests/migrate.rs`.
+/// `apps/backend/migrations/tests/migrate.rs`.
 const POSTGRES_TAG: &str = "19-alpine";
 
 /// Fast checks, so the tests see a status change quickly. A failed ping takes

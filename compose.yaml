@@ -4,9 +4,11 @@
 #   moon run <app>:docker/up           # one app and the services it needs
 #
 # Every app has a profile with its own services and the ones it calls;
-# services without a profile, such as postgres, always start. CI builds the
-# images with buildx bake, which also reads docker-bake.hcl for the layer cache
-# and the groups of apps with more than one image.
+# services without a profile, such as postgres, always start. An app's images
+# build from its own apps/<app>/Dockerfile, with the repository root as the
+# context: `serve` for the app and `migrate` for the schema it owns. CI builds
+# the images with buildx bake, which also reads docker-bake.hcl for the layer
+# cache and the groups of apps with more than one image.
 #
 # The credentials below are for local development only. Never reuse them for
 # a shared or deployed database. scripts/postgres-init-roles.sh creates the
@@ -45,15 +47,15 @@ services:
       - '127.0.0.1:8025:8025'
       - '127.0.0.1:1025:1025'
 
-  # One-shot: applies the pending auth migrations as evie_auth, then the domain
-  # migrations as evie_backend, and exits. The backend never migrates on start.
-  migrate:
+  # One-shot: applies the pending backend migrations as evie_backend, the owner
+  # of the backend schema, and exits. The backend never migrates on start.
+  backend-migrate:
     profiles: ['backend', 'frontend']
     build:
       context: .
+      dockerfile: apps/backend/Dockerfile
       target: migrate
     environment:
-      AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
       DATABASE_URL: postgres://evie_backend:evie_backend@postgres:5432/evie
     depends_on:
       postgres:
@@ -64,26 +66,47 @@ services:
     profiles: ['backend', 'frontend']
     build:
       context: .
-      target: backend
+      dockerfile: apps/backend/Dockerfile
+      target: serve
     environment:
       DATABASE_URL: postgres://evie_backend:evie_backend@postgres:5432/evie
       LOG_FORMAT: pretty
     depends_on:
-      migrate:
+      backend-migrate:
         condition: service_completed_successfully
+
+  # One-shot: applies the pending auth migrations as evie_auth, the owner of
+  # the `auth` schema, and exits.
+  frontend-migrate:
+    profiles: ['frontend']
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: migrate
+    environment:
+      AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   frontend:
     profiles: ['frontend']
     build:
       context: .
-      target: frontend
+      dockerfile: apps/frontend/Dockerfile
+      target: serve
     environment:
       BACKEND_URL: http://backend:50051
       AUTH_DATABASE_URL: postgres://evie_auth:evie_auth@postgres:5432/evie
     ports:
       - '127.0.0.1:3000:3000'
+    # The backend starts only after the backend migrations, so the frontend
+    # starts after both schemas are migrated.
     depends_on:
-      - backend
+      frontend-migrate:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
 
 volumes:
   postgres-data:

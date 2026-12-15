@@ -1,4 +1,4 @@
-use domain_migrations::{Migrator, MigratorTrait};
+use backend_migrations::{Migrator, MigratorTrait};
 use sea_orm_migration::sea_orm::{Database, DatabaseConnection};
 use testcontainers_modules::{
     postgres::Postgres,

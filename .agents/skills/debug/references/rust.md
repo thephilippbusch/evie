@@ -64,4 +64,4 @@ let _ = tracing_subscriber::fmt()
 - Print the SQL a query builds: `Entity::find().filter(…).build(DbBackend::Postgres).to_string()`.
 - Log every statement at run time: enable `ConnectOptions::sqlx_logging(true)` and run with `RUST_LOG=sqlx::query=info`.
 - Run the printed SQL against the local PostgreSQL to see whether the query or the mapping is wrong.
-- Check that the test database has the current migrations applied (`moon run :migrate`).
+- Check that the database has the current backend migrations applied (`moon run backend:migrate`).

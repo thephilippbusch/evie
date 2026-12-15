@@ -28,7 +28,7 @@ function "cache_to" {
 }
 
 group "backend" {
-  targets = ["backend", "migrate"]
+  targets = ["backend", "backend-migrate"]
 }
 
 target "backend" {
@@ -36,12 +36,21 @@ target "backend" {
   cache-to   = cache_to("backend")
 }
 
-target "migrate" {
-  cache-from = cache_from("migrate")
-  cache-to   = cache_to("migrate")
+target "backend-migrate" {
+  cache-from = cache_from("backend-migrate")
+  cache-to   = cache_to("backend-migrate")
+}
+
+group "frontend" {
+  targets = ["frontend", "frontend-migrate"]
 }
 
 target "frontend" {
   cache-from = cache_from("frontend")
   cache-to   = cache_to("frontend")
+}
+
+target "frontend-migrate" {
+  cache-from = cache_from("frontend-migrate")
+  cache-to   = cache_to("frontend-migrate")
 }

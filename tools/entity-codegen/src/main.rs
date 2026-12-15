@@ -1,4 +1,4 @@
-//! Generates the backend's SeaORM entities from the domain migrations.
+//! Generates the backend's SeaORM entities from the backend migrations.
 //!
 //! Usage, from the repository root: `cargo run -p entity-codegen -- <out dir>`.
 //! `sea-orm-cli generate entity` reads a live database, not the migration
@@ -14,8 +14,8 @@ use std::{
 };
 
 use anyhow::{Context, anyhow, bail, ensure};
+use backend_migrations::{Migrator, MigratorTrait};
 use clap::Parser;
-use domain_migrations::{Migrator, MigratorTrait};
 use sea_orm::Database;
 use sea_orm_cli::{Cli, Commands, run_generate_command};
 use testcontainers_modules::{
@@ -24,7 +24,7 @@ use testcontainers_modules::{
 };
 
 /// The PostgreSQL image the schema is built on. Keep it equal to the one in
-/// `libs/domain-migrations/tests/migrate.rs`.
+/// `apps/backend/migrations/tests/migrate.rs`.
 const POSTGRES_TAG: &str = "19-alpine";
 
 /// The edition rustfmt formats the output with. Keep it equal to the
