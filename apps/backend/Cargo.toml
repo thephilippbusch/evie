@@ -9,15 +9,26 @@ publish.workspace = true
 anyhow = "1"
 backend-core = { path = "crates/core" }
 backend-system = { path = "crates/system" }
+base64 = "0.22"
 evie-proto = { path = "../../libs/proto" }
+http = "1"
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 sea-orm = { version = "2.0.4", default-features = false, features = ["runtime-tokio-rustls", "sqlx-postgres", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time", "sync"] }
 tokio-util = "0.7"
 tonic = "0.14.9"
 tonic-health = "0.14.9"
+tower-layer = "0.3"
+tower-service = "0.3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 
 [dev-dependencies]
+ed25519-dalek = { version = "2", features = ["pkcs8"] }
 testcontainers-modules = { version = "0.15", features = ["postgres"] }
+tokio = { version = "1", features = ["io-util"] }
+tonic-prost = "0.14.9"

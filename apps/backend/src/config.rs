@@ -1,8 +1,9 @@
 use std::{fmt, net::SocketAddr};
 
+use reqwest::Url;
 use thiserror::Error;
 
-/// Loopback only: the server has no auth or TLS yet. Containers set
+/// Loopback only: the server has no TLS. Containers set
 /// `GRPC_ADDR=0.0.0.0:50051` and keep the port on their internal network.
 const DEFAULT_GRPC_ADDR: &str = "127.0.0.1:50051";
 
@@ -16,6 +17,12 @@ pub struct Config {
     pub grpc_addr: SocketAddr,
     /// `LOG_FORMAT`: `json` or `pretty`.
     pub log_format: LogFormat,
+    /// `AUTH_JWKS_URL`: BetterAuth's key set, which signs the user tokens,
+    /// such as `http://frontend:3000/api/auth/jwks`. Required.
+    pub auth_jwks_url: Url,
+    /// `AUTH_ISSUER`: the `iss` of the user tokens, BetterAuth's base URL,
+    /// such as `http://127.0.0.1:3000`. Required.
+    pub auth_issuer: String,
 }
 
 /// How log lines are written to stdout.
@@ -33,6 +40,8 @@ impl fmt::Debug for Config {
             .field("database_url", &"[redacted]")
             .field("grpc_addr", &self.grpc_addr)
             .field("log_format", &self.log_format)
+            .field("auth_jwks_url", &self.auth_jwks_url.as_str())
+            .field("auth_issuer", &self.auth_issuer)
             .finish()
     }
 }
@@ -76,10 +85,20 @@ impl Config {
             }
         };
 
+        let auth_jwks_url = get("AUTH_JWKS_URL").ok_or(ConfigError::Missing("AUTH_JWKS_URL"))?;
+        let auth_jwks_url = Url::parse(&auth_jwks_url).map_err(|_| ConfigError::Invalid {
+            name: "AUTH_JWKS_URL",
+            value: auth_jwks_url.clone(),
+        })?;
+
+        let auth_issuer = get("AUTH_ISSUER").ok_or(ConfigError::Missing("AUTH_ISSUER"))?;
+
         Ok(Self {
             database_url,
             grpc_addr,
             log_format,
+            auth_jwks_url,
+            auth_issuer,
         })
     }
 }
@@ -90,9 +109,17 @@ mod tests {
 
     use super::*;
 
+    /// The required settings, which `vars` adds to or overrides.
+    const REQUIRED: [(&str, &str); 3] = [
+        ("DATABASE_URL", "postgres://localhost/evie"),
+        ("AUTH_JWKS_URL", "http://127.0.0.1:3000/api/auth/jwks"),
+        ("AUTH_ISSUER", "http://127.0.0.1:3000"),
+    ];
+
     fn config_from(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
-        let vars: HashMap<String, String> = vars
+        let vars: HashMap<String, String> = REQUIRED
             .iter()
+            .chain(vars)
             .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
             .collect();
         Config::from_lookup(|name| vars.get(name).cloned())
@@ -100,7 +127,7 @@ mod tests {
 
     #[test]
     fn from_lookup_applies_the_defaults() {
-        let config = config_from(&[("DATABASE_URL", "postgres://localhost/evie")]).unwrap();
+        let config = config_from(&[]).unwrap();
 
         assert_eq!(config.database_url, "postgres://localhost/evie");
         assert_eq!(config.grpc_addr, DEFAULT_GRPC_ADDR.parse().unwrap());
@@ -110,14 +137,49 @@ mod tests {
     #[test]
     fn from_lookup_reads_every_setting() {
         let config = config_from(&[
-            ("DATABASE_URL", "postgres://localhost/evie"),
+            ("DATABASE_URL", "postgres://db/evie"),
             ("GRPC_ADDR", "127.0.0.1:6000"),
             ("LOG_FORMAT", "pretty"),
+            ("AUTH_JWKS_URL", "http://frontend:3000/api/auth/jwks"),
+            ("AUTH_ISSUER", "https://evie.test"),
         ])
         .unwrap();
 
+        assert_eq!(config.database_url, "postgres://db/evie");
         assert_eq!(config.grpc_addr, "127.0.0.1:6000".parse().unwrap());
         assert_eq!(config.log_format, LogFormat::Pretty);
+        assert_eq!(
+            config.auth_jwks_url.as_str(),
+            "http://frontend:3000/api/auth/jwks"
+        );
+        assert_eq!(config.auth_issuer, "https://evie.test");
+    }
+
+    #[test]
+    fn from_lookup_requires_a_jwks_url() {
+        let err = config_from(&[("AUTH_JWKS_URL", "")]).unwrap_err();
+
+        assert!(matches!(err, ConfigError::Missing("AUTH_JWKS_URL")));
+    }
+
+    #[test]
+    fn from_lookup_rejects_an_invalid_jwks_url() {
+        let err = config_from(&[("AUTH_JWKS_URL", "frontend/jwks")]).unwrap_err();
+
+        assert!(matches!(
+            err,
+            ConfigError::Invalid {
+                name: "AUTH_JWKS_URL",
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn from_lookup_requires_an_issuer() {
+        let err = config_from(&[("AUTH_ISSUER", "")]).unwrap_err();
+
+        assert!(matches!(err, ConfigError::Missing("AUTH_ISSUER")));
     }
 
     #[test]

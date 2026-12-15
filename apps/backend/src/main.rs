@@ -1,6 +1,6 @@
 //! Startup and wiring only; see `lib.rs`.
 use anyhow::Context;
-use backend::{Config, HealthSettings};
+use backend::{Config, HealthSettings, JwksSource, Verifier};
 use tokio::{
     net::TcpListener,
     signal::unix::{SignalKind, signal},
@@ -15,6 +15,9 @@ async fn main() -> anyhow::Result<()> {
     let db = backend::connect(&config.database_url)
         .await
         .context("setting up the database connection")?;
+    let keys = JwksSource::new(config.auth_jwks_url.clone())
+        .context("setting up the token signing keys")?;
+    let verifier = Verifier::new(keys, &config.auth_issuer);
     let listener = TcpListener::bind(config.grpc_addr)
         .await
         .with_context(|| format!("binding {}", config.grpc_addr))?;
@@ -35,7 +38,7 @@ async fn main() -> anyhow::Result<()> {
     });
 
     tracing::info!(addr = %config.grpc_addr, "serving gRPC");
-    let served = backend::serve(listener, db, HealthSettings::default(), shutdown).await;
+    let served = backend::serve(listener, db, HealthSettings::default(), verifier, shutdown).await;
     signals.abort();
     served.context("serving gRPC")
 }

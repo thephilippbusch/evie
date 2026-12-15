@@ -33,7 +33,7 @@ impl<C: CreateEventUseCase + 'static> event_service_server::EventService for Eve
         &self,
         request: Request<proto::CreateEventRequest>,
     ) -> Result<Response<proto::CreateEventResponse>, Status> {
-        let actor = crate::identity::actor(&request)?; // the verified user from the BFF, #34
+        let actor = crate::identity::actor(&request)?; // the user identity::IdentityLayer verified
         let command = CreateEventCommand { actor, title: request.into_inner().title };
 
         let created = self.create_event.execute(command).await.map_err(create_event_status)?;
@@ -70,7 +70,7 @@ mod tests {
         }
     }
 
-    /// A request from a verified user, in the shape #34 defines.
+    /// A request from a verified user, as the identity layer passes it on.
     fn test_request(title: &str) -> Request<proto::CreateEventRequest> {
         crate::identity::testing::request(proto::CreateEventRequest { title: title.to_owned() })
     }

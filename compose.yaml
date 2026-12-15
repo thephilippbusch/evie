@@ -71,6 +71,11 @@ services:
     environment:
       DATABASE_URL: postgres://evie_backend:evie_backend@postgres:5432/evie
       LOG_FORMAT: pretty
+      # The user tokens come from the frontend's BetterAuth. The backend fetches
+      # the keys on the first call that needs them, so it starts first. The
+      # issuer is the frontend's BETTER_AUTH_URL.
+      AUTH_JWKS_URL: http://frontend:3000/api/auth/jwks
+      AUTH_ISSUER: http://127.0.0.1:3000
     depends_on:
       backend-migrate:
         condition: service_completed_successfully

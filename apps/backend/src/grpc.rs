@@ -4,11 +4,15 @@ use sea_orm::DatabaseConnection;
 use thiserror::Error;
 use tokio::{net::TcpListener, task::JoinError};
 use tokio_util::sync::CancellationToken;
-use tonic::transport::{Server, server::TcpIncoming};
+use tonic::{
+    server::NamedService,
+    transport::{Server, server::TcpIncoming},
+};
 use tonic_health::ServingStatus;
 
 use crate::{
     health::{self, HealthSettings},
+    identity::{IdentityLayer, KeySource, Verifier},
     system::PingApi,
 };
 
@@ -23,15 +27,17 @@ pub enum ServeError {
 
 /// Serves gRPC on `listener` until `shutdown` fires, then lets the open
 /// requests finish. The health service reports the server as not serving until
-/// a database ping succeeds.
-pub async fn serve(
+/// a database ping succeeds. Every call but those to health and ping needs a
+/// user token that `verifier` accepts.
+pub async fn serve<K: KeySource>(
     listener: TcpListener,
     db: DatabaseConnection,
     health: HealthSettings,
+    verifier: Verifier<K>,
     shutdown: CancellationToken,
 ) -> Result<(), ServeError> {
     // The app crate's version: a ping reports the backend's release.
-    let ping = PingApi::new(Ping::new(env!("CARGO_PKG_VERSION")));
+    let ping = PingServiceServer::new(PingApi::new(Ping::new(env!("CARGO_PKG_VERSION"))));
 
     let (reporter, health_service) = tonic_health::server::health_reporter();
     // The reporter starts as serving; nothing is known about the database yet.
@@ -45,9 +51,13 @@ pub async fn serve(
         shutdown.clone(),
     ));
 
+    // Health answers probes, and ping shows the version to signed-out pages.
+    let public_services = [service_name(&health_service), service_name(&ping)];
+
     let served = Server::builder()
+        .layer(IdentityLayer::new(verifier, &public_services))
         .add_service(health_service)
-        .add_service(PingServiceServer::new(ping))
+        .add_service(ping)
         .serve_with_incoming_shutdown(
             TcpIncoming::from(listener),
             shutdown.clone().cancelled_owned(),
@@ -60,4 +70,9 @@ pub async fn serve(
     let watched = watcher.await;
     served?;
     Ok(watched?)
+}
+
+/// The full gRPC name of `service`, such as `grpc.health.v1.Health`.
+fn service_name<S: NamedService>(_service: &S) -> &'static str {
+    S::NAME
 }

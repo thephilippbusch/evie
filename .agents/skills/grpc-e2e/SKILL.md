@@ -52,7 +52,8 @@ The first RPC of the app sets up what every later one reuses. The First RPC sect
 - Protobuf messages stay in adapters: the backend's gRPC handler and the BFF's backend adapter map them to and from the ports' DTOs.
 - Domain and application code never build a `tonic::Status`; a mapper function in the gRPC adapter does.
 - The browser never imports `@evie/proto`, `@connectrpc/*`, services or `appRuntime`; only `src/server/` adapters, server function bodies and API routes use them. The `effect-service` skill shows how to check the built bundle.
-- An RPC that returns or changes someone's data needs the verified user and an access check on both sides: the server function and the API route check the session, and the backend returns `permission_denied` or `not_found` to a user without access. #34 (_planned_) defines how the BFF passes the user; until then, add only RPCs for public data.
+- An RPC that returns or changes someone's data needs the verified user and an access check on both sides: the server function and the API route check the session, and the backend returns `permission_denied` or `not_found` to a user without access. The BFF's adapter calls it with `callBackendAs(userId, …)`, and the backend's handler reads the user with `identity::actor` ([references/bff.md](references/bff.md#user-scoped-calls), [references/backend.md](references/backend.md#handler)).
+- Every backend RPC needs a verified user, except those of `grpc.health.v1.Health` and `evie.ping.v1.PingService`. A new public service goes in `public_services` in `apps/backend/src/grpc.rs`, only for data anyone may see.
 - Every text the page shows exists in German and English, in the dictionaries the `i18n-text` skill describes.
 
 ## Output

@@ -1,6 +1,10 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { jwt } from "better-auth/plugins/jwt";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+
+/** The `aud` of the user tokens for the backend; `apps/backend/src/identity/verifier.rs` checks it. */
+export const BACKEND_AUDIENCE = "evie-backend";
 
 type AuthOptions = {
   readonly db: PgDatabase<PgQueryResultHKT>;
@@ -20,6 +24,11 @@ type AuthOptions = {
  * Sessions are stateful: the `session` table holds them, and the browser keeps
  * only a signed token in an HTTP-only, SameSite=Lax cookie, which is Secure when
  * `baseURL` is https.
+ *
+ * The JWT plugin signs the short-lived user tokens the BFF sends to the backend, with Ed25519 keys
+ * from the `jwks` table, encrypted with `secret`. The backend checks them against the public keys
+ * at `/api/auth/jwks`. Only the server signs tokens: `/token` is disabled, and `get-session` sets
+ * no `set-auth-jwt` header, so a browser never gets one.
  */
 export const makeAuth = ({ db, schema, secret, baseURL }: AuthOptions) =>
   betterAuth({
@@ -27,6 +36,14 @@ export const makeAuth = ({ db, schema, secret, baseURL }: AuthOptions) =>
     secret,
     baseURL,
     emailAndPassword: { enabled: true },
+    plugins: [
+      jwt({
+        jwks: { keyPairConfig: { alg: "EdDSA", crv: "Ed25519" } },
+        jwt: { issuer: baseURL, audience: BACKEND_AUDIENCE, expirationTime: "5m" },
+        disableSettingJwtHeader: true,
+      }),
+    ],
+    disabledPaths: ["/token"],
     logger: {
       // BetterAuth passes the error as an extra argument, and Drizzle's errors quote the query's
       // parameters, such as session tokens. Only the message is safe to log.
